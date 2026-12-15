@@ -1,0 +1,649 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tendo's Tech Tickets</title>
+<meta name="claude:search" content="Event ticket desk for making named tickets with a unique 5-character personal number and a background image, saved as a downloadable PNG. A dashboard counts tickets produced, lists ticket holders, removes tickets for good and has a gate check-in screen with number check, search, a tick box per person and attended versus not-yet counts. Also called a ticketing app, event pass generator or entry check-in tool.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one narrow column, a ticket-stub hero counter on top, three big actions under it, then the latest ticket holders. Every other screen is a list under a back link. */
+:root{
+  --bg:#EAF1EE; --surface:#FFFFFF; --surface-2:#F3F8F6; --fg:#0D2622; --muted:#566F68; --line:#D3E1DB;
+  --accent:#0E5A4E; --btn-bg:#0E5A4E; --btn-fg:#FFFFFF; --gold:#F5B21B; --gold-ink:#2F2000;
+  --ok:#1B7F4B; --ok-bg:#DDF2E6; --warn:#9A4A06; --danger:#B3261E; --danger-bg:#FBE4E1;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif; --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow:0 1px 2px rgba(13,38,34,.06),0 6px 20px rgba(13,38,34,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#08130F; --surface:#10201B; --surface-2:#0B1914; --fg:#E4F0EC; --muted:#93ADA6; --line:#22392F;
+    --accent:#F5B21B; --btn-bg:#F5B21B; --btn-fg:#2F2000; --ok:#5FD18F; --ok-bg:#12362A; --warn:#F0A25A; --danger:#FF8B80; --danger-bg:#3A1714;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#08130F; --surface:#10201B; --surface-2:#0B1914; --fg:#E4F0EC; --muted:#93ADA6; --line:#22392F;
+  --accent:#F5B21B; --btn-bg:#F5B21B; --btn-fg:#2F2000; --ok:#5FD18F; --ok-bg:#12362A; --warn:#F0A25A; --danger:#FF8B80; --danger-bg:#3A1714;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.wrap{max-width:880px;margin:0 auto;padding-block:16px 40px;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;min-width:0}
+.top .logo{width:44px;height:44px;flex:none}
+.brand{min-width:0;flex:1}
+.brand b{display:block;font-family:var(--display);font-size:1.2rem;font-weight:800;line-height:1.1}
+.brand span{display:block;color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;text-align:left}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--btn-bg);color:var(--btn-fg);border-color:transparent}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{min-height:38px;padding:0 12px;font-size:.9rem;border-radius:10px}
+.btn svg{width:22px;height:22px;flex:none}
+.hero{position:relative;overflow:hidden;color:#fff;border-radius:22px;padding:18px 22px 14px;
+  background:repeating-conic-gradient(from 0deg at 88% -25%,rgba(255,255,255,.05) 0 6deg,transparent 6deg 12deg),linear-gradient(135deg,#0A3A33,#0E5A4E 55%,#0B4660);box-shadow:var(--shadow)}
+.hero .label{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);font-weight:600}
+.hero .num{font-family:var(--display);font-weight:800;font-size:clamp(60px,17vw,100px);line-height:1;color:var(--gold);font-variant-numeric:tabular-nums;margin-top:4px}
+.perf{position:relative;border-top:2px dashed rgba(255,255,255,.3);margin:12px 0 12px}
+.perf::before,.perf::after{content:"";position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--bg)}
+.perf::before{left:-36px}.perf::after{right:-36px}
+.mini{display:flex;gap:28px;flex-wrap:wrap}
+.mini div{min-width:0}
+.mini b{display:block;font-family:var(--display);font-size:1.4rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.mini span{font-size:.82rem;color:rgba(255,255,255,.75)}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:700px){.actions{grid-template-columns:repeat(4,1fr)}}
+.actions .btn{flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:84px;padding:12px 14px}
+.install{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;font-size:.9rem}
+.install span{flex:1;min-width:0}
+.install .link{padding:8px 10px;text-decoration:none}
+.steps{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:8px}
+.actions .btn small{display:block;font-weight:400;opacity:.8;font-size:.82rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 6px}
+.card-h h2{font-size:1.15rem}
+.link{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+.list{list-style:none;margin:0;padding:6px 8px 10px;display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;min-width:0;flex-wrap:wrap}
+.row + .row{border-top:1px solid var(--line);border-radius:0}
+.av{width:42px;height:42px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-family:var(--display);flex:none;color:var(--accent)}
+.who{flex:1;min-width:0;display:flex;flex-direction:column}
+.who strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.04em}
+.when{color:var(--muted);font-size:.88rem;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:26px 18px;text-align:center;color:var(--muted)}
+.back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+.page-h{display:flex;flex-direction:column;gap:4px}
+.page-h h1{font-size:1.7rem}
+.page-h p{margin:0;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600;font-size:.92rem}
+.field input[type=text],.field input[type=tel],.field input[type=date],.field textarea,.search{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2)}
+.field textarea{min-height:76px;resize:vertical}
+.field input:focus,.field textarea:focus,.search:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 45%,transparent)}
+.hint{color:var(--muted);font-size:.85rem}
+.err{color:var(--danger);font-size:.88rem;min-height:1.2em}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sum div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);min-width:0}
+.sum b{display:block;font-family:var(--display);font-size:1.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.sum span{font-size:.82rem;color:var(--muted)}
+.sum .in b{color:var(--ok)}.sum .out b{color:var(--warn)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--btn-bg);color:var(--btn-fg);border-color:transparent}
+.entry-row{display:flex;align-items:center;gap:14px;padding:12px 10px;cursor:pointer;border-radius:12px;min-width:0}
+.entry-row + .entry-row{border-top:1px solid var(--line);border-radius:0}
+.entry-row input{width:30px;height:30px;flex:none;accent-color:var(--ok);cursor:pointer}
+.entry-row.in .who strong{color:var(--ok)}
+.pill{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.in{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.overlay{position:fixed;inset:0;background:rgba(5,15,12,.62);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:var(--surface);width:100%;max-width:600px;max-height:94%;overflow:auto;border-radius:22px 22px 0 0;
+  padding:20px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+@media (min-width:640px){.overlay{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{font-size:1.35rem}
+.sheet-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sheet-actions .btn{flex:1 1 150px}
+.preview{width:100%;height:auto;border-radius:14px;display:block;box-shadow:var(--shadow);background:#0A3A33}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:var(--shadow);font-weight:500}
+.foot{color:var(--muted);font-size:.82rem;display:flex;flex-direction:column;gap:4px;text-align:center}
+.bgprev{width:100%;aspect-ratio:2.22;object-fit:cover;border-radius:12px;border:1px solid var(--line);max-width:100%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Tendo's Tech logo"><path d="M10 2h28a8 8 0 0 1 8 8v8.5a5.5 5.5 0 0 0 0 11V38a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8v-8.5a5.5 5.5 0 0 0 0-11V10a8 8 0 0 1 8-8z" fill="#F5B21B"/><path d="M14 14h20v6h-7v15h-6V20h-7z" fill="#0A3A33"/></svg>
+    <div class="brand"><b>Tendo's Tech</b><span id="eventName">Ticket desk</span></div>
+    <button class="btn small" id="btnSettings" type="button">Event details</button>
+  </header>
+
+  <div class="install" id="installBar" hidden>
+    <span>Add this to your Home Screen to open it like an app.</span>
+    <button class="btn small primary" id="installGo" type="button">Add</button>
+    <button class="link" id="installX" type="button" aria-label="Dismiss">✕</button>
+  </div>
+
+  <main id="vDash" class="wrap" style="padding:0;gap:14px">
+    <section class="hero" aria-label="Tickets produced">
+      <div class="label">Tickets produced</div>
+      <div class="num" id="count">0</div>
+      <div class="perf"></div>
+      <div class="mini">
+        <div><b id="miniIn">0</b><span>entered</span></div>
+        <div><b id="miniOut">0</b><span>not yet in</span></div>
+      </div>
+    </section>
+    <div class="actions">
+      <button class="btn primary" id="btnCreate" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Create ticket<small>Name, number, download</small></span>
+      </button>
+      <button class="btn" id="btnList" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span>Ticket list<small>Names, dates, codes</small></span>
+      </button>
+      <button class="btn" id="btnScan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>
+        <span>Check number<small>Confirm a ticket at the gate</small></span>
+      </button>
+      <button class="btn" id="btnEntry" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+        <span>Handle entry<small>Tick people at the gate</small></span>
+      </button>
+    </section>
+    <section class="card" aria-labelledby="recentH">
+      <div class="card-h"><h2 id="recentH">Latest ticket holders</h2><button class="link" id="seeAll" type="button">See all</button></div>
+      <ul class="list" id="recent"></ul>
+    </section>
+  </main>
+
+  <main id="vList" class="wrap" style="padding:0;gap:16px" hidden>
+    <button class="link back" data-go="dashboard" type="button">← Dashboard</button>
+    <div class="page-h"><h1>Ticket list</h1><p id="listSub"></p></div>
+    <input class="search" id="qList" type="search" placeholder="Search name, number or code" aria-label="Search tickets">
+    <section class="card"><ul class="list" id="listBody"></ul></section>
+  </main>
+
+  <main id="vEntry" class="wrap" style="padding:0;gap:16px" hidden>
+    <button class="link back" data-go="dashboard" type="button">← Dashboard</button>
+    <div class="page-h"><h1>Handle entry</h1><p>Check a personal number or tick a name when the person walks in.</p></div>
+    <button class="btn primary" id="btnScan2" type="button" style="align-self:flex-start">Check number</button>
+    <div class="sum" aria-live="polite">
+      <div class="in"><b id="sIn">0</b><span>Attended</span></div>
+      <div class="out"><b id="sOut">0</b><span>Not yet</span></div>
+      <div><b id="sAll">0</b><span>Tickets</span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <input class="search" id="qEntry" type="search" placeholder="Search name, number or code" aria-label="Search people">
+    <div class="seg" id="seg">
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="in" aria-pressed="false">Attended</button>
+      <button type="button" data-f="out" aria-pressed="false">Not yet</button>
+    </div>
+    <section class="card"><div class="list" id="entryBody"></div></section>
+  </main>
+
+  <footer class="foot"><span id="storeNote"></span><span>© Tendoprosper Tech</span></footer>
+</div>
+
+<div class="overlay" id="ovCreate" hidden role="dialog" aria-modal="true" aria-labelledby="ctitle">
+  <form class="sheet" id="fCreate" novalidate>
+    <h2 id="ctitle">Create ticket</h2>
+    <div class="field"><label for="fName">Full name</label><input type="text" id="fName" maxlength="60" autocomplete="off" placeholder="e.g. Grace Nakato"></div>
+<p class="hint" style="margin:0">The ticket carries your contact number from Event details, not the guest's.</p>
+    <div class="err" id="cErr" role="alert"></div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="submit" id="cGo">Create &amp; download</button>
+    </div>
+  </form>
+</div>
+
+<div class="overlay" id="ovInstall" hidden role="dialog" aria-modal="true" aria-labelledby="inTitle">
+  <div class="sheet">
+    <h2 id="inTitle">Add to Home Screen</h2>
+    <ol class="steps" id="instSteps"></ol>
+    <p class="hint" style="margin:0">Your browser decides whether to offer this, so it can't be done with one tap from here. The shortcut uses a standard icon.</p>
+    <div class="sheet-actions"><button class="btn primary" type="button" data-close>Done</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovScan" hidden role="dialog" aria-modal="true" aria-labelledby="scTitle">
+  <div class="sheet">
+    <h2 id="scTitle">Check number</h2>
+    <form id="scForm" class="field" novalidate>
+      <label for="scCode">Personal number on the ticket</label>
+      <div style="display:flex;gap:8px"><input type="text" id="scCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A7K2M" style="flex:1;min-width:0;min-height:60px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.8rem;letter-spacing:.14em;text-transform:uppercase"><button class="btn primary" type="submit">Check</button></div>
+      <span class="hint">It checks by itself once all 5 characters are typed.</span>
+    </form>
+    <div id="scResult" aria-live="polite"></div>
+    <div class="sheet-actions"><button class="btn" type="button" data-close>Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovTicket" hidden role="dialog" aria-modal="true" aria-labelledby="ttitle">
+  <div class="sheet">
+    <h2 id="ttitle">Ticket ready</h2>
+    <img class="preview" id="tImg" alt="Ticket image">
+    <p class="hint" id="tHint">If the download does not start, press and hold the ticket to save the image.</p>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close>Close</button>
+      <button class="btn primary" type="button" id="tDl">Download image</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ovSettings" hidden role="dialog" aria-modal="true" aria-labelledby="stitle">
+  <form class="sheet" id="fSettings" novalidate>
+    <h2 id="stitle">Event details</h2>
+    <p class="hint" style="margin:0">These appear on every ticket made after you save.</p>
+    <div class="field"><label for="sTitle">Event title</label><input type="text" id="sTitle" maxlength="80"></div>
+    <div class="field"><label for="sDate">Event date</label><input type="date" id="sDate"></div>
+    <div class="field"><label for="sContact">Your contact number (printed on every ticket)</label><input type="tel" id="sContact" maxlength="24" inputmode="tel" placeholder="+256 7XX XXX XXX"></div>
+    <div class="field"><label for="sLoc">Location</label><input type="text" id="sLoc" maxlength="80"></div>
+    <div class="field"><label for="sQuote">Quote for the event</label><textarea id="sQuote" maxlength="140"></textarea></div>
+    <div class="field">
+      <label for="sBg">Ticket background image</label>
+      <img class="bgprev" id="bgPrev" alt="Ticket background preview" hidden>
+      <input type="file" id="sBg" accept="image/jpeg,image/png,image/webp">
+      <span class="hint">Optional. Without one, each ticket gets its own generated pattern.</span>
+      <button class="btn small danger" type="button" id="bgClear" hidden style="align-self:flex-start">Remove image</button>
+    </div>
+    <div class="err" id="sErr" role="alert"></div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="submit">Save details</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var DEFAULTS={title:"Annual Conference",date:"",location:"Kampala, Uganda",quote:"Come as you are, leave transformed.",bg:"",contact:""};
+var state={tickets:[],retired:{},config:Object.assign({},DEFAULTS),mode:"connecting",view:"dashboard",q:{list:"",entry:""},filter:"all",pending:{},confirmDel:"",synced:false,slow:false};
+var store=null,dbRef=null,downloadsCap,lastTicket=null,lastCanvasUrl="";
+var $=function(s,r){return (r||document).querySelector(s)};
+function h(tag,props){
+  var el=document.createElement(tag);
+  if(props)Object.keys(props).forEach(function(k){var v=props[k];
+    if(k==="class")el.className=v;else if(k==="text")el.textContent=v;
+    else if(k.indexOf("on")===0)el.addEventListener(k.slice(2),v);
+    else if(v===true)el.setAttribute(k,"");else if(v!==false&&v!=null)el.setAttribute(k,v);});
+  for(var i=2;i<arguments.length;i++){[].concat(arguments[i]).forEach(function(kid){
+    if(kid==null||kid===false)return;el.append(kid.nodeType?kid:document.createTextNode(String(kid)));});}
+  return el;
+}
+function fmtDate(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});}
+function fmtDay(s){if(!s)return"";var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d)?"":d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});}
+function fmtTime(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});}
+function initials(n){var p=String(n).trim().split(/\s+/);return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase();}
+var toastT;
+function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4200);}
+
+/* ---------- storage ---------- */
+function lsGet(k,fb){try{var v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+var memLocal={};
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){memLocal[k]=v}}
+function cleanTicket(id,d){d=d||{};return{code:id,name:String(d.name||"Unnamed"),phone:String(d.phone||""),issuedAt:String(d.issuedAt||""),entered:d.entered===true,enteredAt:d.enteredAt?String(d.enteredAt):""};}
+function useShared(db){
+  state.mode="shared";dbRef=db;
+  store={
+    add:function(t){return db.doc("tickets/"+t.code).set({name:t.name,phone:t.phone,issuedAt:t.issuedAt,entered:false,enteredAt:""});},
+    patch:function(code,p){return db.doc("tickets/"+code).update(p);},
+    remove:function(code){state.retired[code]=1;return db.doc("tickets/"+code).set({removed:true,removedAt:new Date().toISOString()});},
+    saveConfig:function(c){return db.doc("config/event").set(c);}
+  };
+  db.collection("tickets").onSnapshot(function(snap){
+    var live=[],ret={};
+    snap.docs.forEach(function(d){var v=d.data()||{};if(v.removed===true)ret[d.id]=1;else live.push(cleanTicket(d.id,v));});
+    state.tickets=live;state.retired=ret;
+    state.synced=!snap.metadata.fromCache;renderAll();
+  },function(){state.slow=true;renderAll();});
+  db.doc("config/event").onSnapshot(function(s){
+    state.config=Object.assign({},DEFAULTS,s.exists?s.data():{});renderAll();
+  },function(){});
+  renderAll();
+}
+function useLocal(){
+  state.mode="local";state.synced=true;
+  state.tickets=(lsGet("tt.tickets",memLocal["tt.tickets"]||[])||[]).map(function(t){return cleanTicket(t.code,t)});
+  state.config=Object.assign({},DEFAULTS,lsGet("tt.config",memLocal["tt.config"]||{}));
+  (lsGet("tt.retired",memLocal["tt.retired"]||[])||[]).forEach(function(c){state.retired[c]=1});
+  function save(){lsSet("tt.tickets",state.tickets);lsSet("tt.retired",Object.keys(state.retired));}
+  store={
+    add:function(t){state.tickets.push(Object.assign({entered:false,enteredAt:""},t));save();renderAll();return Promise.resolve();},
+    patch:function(code,p){state.tickets=state.tickets.map(function(t){return t.code===code?Object.assign({},t,p):t});save();renderAll();return Promise.resolve();},
+    remove:function(code){state.retired[code]=1;state.tickets=state.tickets.filter(function(t){return t.code!==code});save();renderAll();return Promise.resolve();},
+    saveConfig:function(c){state.config=Object.assign({},DEFAULTS,c);lsSet("tt.config",c);renderAll();return Promise.resolve();}
+  };
+  renderAll();
+}
+async function init(){
+  renderAll();
+  var slowT=setTimeout(function(){if(state.mode==="connecting"){state.slow=true;renderAll();}},10000);
+  var db=null;
+  try{ if(window.claude&&window.claude.use) db=await window.claude.use("db"); }catch(e){db=null}
+  clearTimeout(slowT);
+  if(db)useShared(db);else useLocal();
+}
+
+/* ---------- codes ---------- */
+var ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function rndChars(n){var a=new Uint32Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296;}}).getRandomValues(a);var s="";for(var i=0;i<n;i++)s+=ALPHA[a[i]%ALPHA.length];return s;}
+function uniqueCode(){var used={};state.tickets.forEach(function(t){used[t.code]=1});var c;do{c=rndChars(5)}while(used[c]||state.retired[c]||!/[A-Z]/.test(c)||!/[0-9]/.test(c));return c;}
+
+/* ---------- rendering ---------- */
+function filterBy(list,q){q=q.trim().toLowerCase();if(!q)return list;return list.filter(function(t){return (t.name+" "+t.phone+" "+t.code).toLowerCase().indexOf(q)>-1});}
+function byNewest(a,b){return a.issuedAt<b.issuedAt?1:a.issuedAt>b.issuedAt?-1:0;}
+function renderAll(){
+  var T=state.tickets,inN=T.filter(function(t){return t.entered}).length;
+  $("#count").textContent=T.length.toLocaleString();
+  $("#miniIn").textContent=inN.toLocaleString();$("#miniOut").textContent=(T.length-inN).toLocaleString();
+  $("#eventName").textContent=state.config.title||"Ticket desk";
+  $("#btnCreate").disabled=state.mode==="connecting"||(state.mode==="shared"&&!state.synced);
+  var note=state.mode==="shared"?(state.synced?"Tickets are saved online and shared with everyone who has access.":"Syncing saved tickets…"):state.mode==="local"?"Tickets are saved on this device only.":(state.slow?"Still connecting to saved tickets…":"Connecting to saved tickets…");
+  if(state.slow&&state.mode==="shared"&&!state.synced)note="Saved tickets may be out of date. Still syncing…";
+  $("#storeNote").textContent=note;
+  renderRecent();renderList();renderEntry();
+}
+function empty(msg){return h("div",{class:"empty",text:msg});}
+function renderRecent(){
+  var ul=$("#recent");ul.replaceChildren();
+  var T=state.tickets.slice().sort(byNewest).slice(0,3);
+  $("#seeAll").hidden=state.tickets.length<=3;
+  if(!T.length){ul.append(h("li",null,empty(state.mode==="connecting"?"Loading tickets…":"No tickets yet. Tap Create ticket to make the first one.")));return;}
+  T.forEach(function(t){ul.append(h("li",{class:"row"},h("div",{class:"av",text:initials(t.name)}),h("div",{class:"who"},h("strong",{text:t.name}),h("small",{text:fmtDate(t.issuedAt)})),h("span",{class:"pill"+(t.entered?" in":""),text:t.entered?"Entered":"Not yet"})));});
+}
+function renderList(){
+  var body=$("#listBody");body.replaceChildren();
+  $("#listSub").textContent=state.tickets.length+(state.tickets.length===1?" ticket":" tickets")+" produced";
+  var T=filterBy(state.tickets.slice().sort(byNewest),state.q.list);
+  if(!T.length){body.append(h("li",null,empty(state.tickets.length?"No match for that search.":"No tickets yet.")));return;}
+  T.forEach(function(t){
+    var acts;
+    if(state.confirmDel===t.code){
+      acts=h("div",{class:"btns"},h("span",{class:"hint",text:"Remove for good? This number can never be used again."}),
+        h("button",{class:"btn small danger",type:"button",text:"Yes, remove",onclick:function(){doDelete(t.code)}}),
+        h("button",{class:"btn small",type:"button",text:"Keep",onclick:function(){state.confirmDel="";renderList()}}));
+    }else{
+      acts=h("div",{class:"btns"},
+        h("button",{class:"btn small",type:"button",text:"View / download",onclick:function(){showTicket(t,false)}}),
+        h("button",{class:"btn small",type:"button","aria-label":"Remove ticket for "+t.name,text:"Remove",onclick:function(){state.confirmDel=t.code;renderList()}}));
+    }
+    body.append(h("li",{class:"row"},h("div",{class:"av",text:initials(t.name)}),
+      h("div",{class:"who"},h("strong",{text:t.name}),h("small",null,h("span",{class:"code",text:t.code}),"  ·  "+fmtDate(t.issuedAt))),acts));
+  });
+}
+function renderEntry(){
+  var T=state.tickets,inN=T.filter(function(t){return t.entered}).length,out=T.length-inN;
+  $("#sIn").textContent=inN.toLocaleString();$("#sOut").textContent=out.toLocaleString();$("#sAll").textContent=T.length.toLocaleString();
+  $("#bar").style.width=(T.length?Math.round(inN/T.length*100):0)+"%";
+  document.querySelectorAll("#seg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.f===state.filter));
+    var f=b.dataset.f;b.textContent=(f==="all"?"All ("+T.length:f==="in"?"Attended ("+inN:"Not yet ("+out)+")";});
+  var body=$("#entryBody");body.replaceChildren();
+  var L=T.slice().sort(function(a,b){return a.name.localeCompare(b.name)});
+  if(state.filter==="in")L=L.filter(function(t){return t.entered});if(state.filter==="out")L=L.filter(function(t){return !t.entered});
+  L=filterBy(L,state.q.entry);
+  if(!L.length){body.append(empty(T.length?"No one matches.":"No tickets yet."));return;}
+  L.forEach(function(t){
+    var cb=h("input",{type:"checkbox",checked:t.entered,disabled:!!state.pending[t.code],"aria-label":"Mark "+t.name+" as entered"});
+    cb.addEventListener("change",function(){toggleEntry(t,cb.checked)});
+    body.append(h("label",{class:"entry-row"+(t.entered?" in":"")},cb,
+      h("span",{class:"who"},h("strong",{text:t.name}),h("small",null,h("span",{class:"code",text:t.code}))),
+      h("span",{class:"pill"+(t.entered?" in":""),text:t.entered?"In "+fmtTime(t.enteredAt):"Not yet"})));
+  });
+}
+async function toggleEntry(t,val){
+  state.pending[t.code]=1;
+  try{await store.patch(t.code,{entered:val,enteredAt:val?new Date().toISOString():""});}
+  catch(e){toast("Could not update. You may have view-only access.");}
+  delete state.pending[t.code];renderAll();
+}
+async function doDelete(code){
+  state.confirmDel="";
+  try{await store.remove(code);toast("Ticket removed");}catch(e){delete state.retired[code];toast("Could not remove. You may have view-only access.");}
+  renderAll();
+}
+
+/* ---------- navigation ---------- */
+function route(){
+  var hsh=location.hash.replace("#","");state.view=hsh==="tickets"||hsh==="entry"?hsh:"dashboard";
+  $("#vDash").hidden=state.view!=="dashboard";$("#vList").hidden=state.view!=="tickets";$("#vEntry").hidden=state.view!=="entry";
+  window.scrollTo(0,0);
+}
+function go(v){location.hash=v==="dashboard"?"":v;if(!location.hash)route();}
+window.addEventListener("hashchange",route);
+document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.dataset.go)})});
+$("#btnList").addEventListener("click",function(){go("tickets")});
+$("#seeAll").addEventListener("click",function(){go("tickets")});
+$("#btnEntry").addEventListener("click",function(){go("entry")});
+$("#qList").addEventListener("input",function(e){state.q.list=e.target.value;renderList()});
+$("#qEntry").addEventListener("input",function(e){state.q.entry=e.target.value;renderEntry()});
+$("#seg").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;state.filter=b.dataset.f;renderEntry();});
+
+/* ---------- modals ---------- */
+function openOv(id){var o=$(id);o.hidden=false;var f=o.querySelector("input:not([type=file]),button");if(f)setTimeout(function(){f.focus()},30);}
+function closeOv(o){o.hidden=true;}
+document.querySelectorAll(".overlay").forEach(function(o){
+  o.addEventListener("click",function(e){if(e.target===o||e.target.closest("[data-close]"))closeOv(o);});
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")document.querySelectorAll(".overlay").forEach(closeOv);});
+
+$("#btnCreate").addEventListener("click",function(){$("#fName").value="";$("#cErr").textContent="";openOv("#ovCreate");});
+var creating=false;
+$("#fCreate").addEventListener("submit",async function(e){
+  e.preventDefault();if(creating)return;
+  var name=$("#fName").value.replace(/\s+/g," ").trim();
+  if(name.length<2){$("#cErr").textContent="Enter the person's full name.";return;}
+  creating=true;$("#cGo").disabled=true;$("#cErr").textContent="";
+  var t={code:uniqueCode(),name:name,phone:"",issuedAt:new Date().toISOString(),entered:false,enteredAt:""};
+  try{await store.add(t);}
+  catch(err){$("#cErr").textContent="The ticket could not be saved. You may have view-only access; ask the owner for Contributor access.";creating=false;$("#cGo").disabled=false;return;}
+  creating=false;$("#cGo").disabled=false;closeOv($("#ovCreate"));
+  await showTicket(t,true);
+});
+
+/* ---------- ticket image ---------- */
+var W=1600,H=720,STUB=440;
+var LOGO_BOX="M10 2h28a8 8 0 0 1 8 8v8.5a5.5 5.5 0 0 0 0 11V38a8 8 0 0 1-8 8H10a8 8 0 0 1-8-8v-8.5a5.5 5.5 0 0 0 0-11V10a8 8 0 0 1 8-8z",LOGO_T="M14 14h20v6h-7v15h-6V20h-7z";
+function drawLogo(x,px,py,size){x.save();x.translate(px,py);x.scale(size/48,size/48);x.fillStyle="#F5B21B";x.fill(new Path2D(LOGO_BOX));x.fillStyle="#0A3A33";x.fill(new Path2D(LOGO_T));x.restore();}
+function seedRng(str){var s=2166136261;for(var i=0;i<str.length;i++){s=Math.imul(s^str.charCodeAt(i),16777619)}return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function ticketPath(x){var r=40,n=26,sx=W-STUB;x.beginPath();x.moveTo(r,0);x.lineTo(sx-n,0);x.arc(sx,0,n,Math.PI,0,true);x.lineTo(W-r,0);x.arcTo(W,0,W,r,r);x.lineTo(W,H-r);x.arcTo(W,H,W-r,H,r);x.lineTo(sx+n,H);x.arc(sx,H,n,0,Math.PI,true);x.lineTo(r,H);x.arcTo(0,H,0,H-r,r);x.lineTo(0,r);x.arcTo(0,0,r,0,r);x.closePath();}
+function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src;});}
+function fit(x,text,weight,fam,start,min,maxW){var s=start;do{x.font=weight+" "+s+"px "+fam;if(x.measureText(text).width<=maxW)break;s-=2}while(s>min);return s;}
+function wrap(x,text,maxW,maxLines){var words=String(text).split(/\s+/),lines=[],cur="";
+  words.forEach(function(w){var test=cur?cur+" "+w:w;if(x.measureText(test).width>maxW&&cur){lines.push(cur);cur=w}else cur=test;});
+  if(cur)lines.push(cur);
+  if(lines.length>maxLines){lines=lines.slice(0,maxLines);var l=lines[maxLines-1];while(l.length>1&&x.measureText(l+"…").width>maxW)l=l.slice(0,-1);lines[maxLines-1]=l+"…";}
+  return lines;}
+function spaced(x,px){try{x.letterSpacing=px+"px"}catch(e){}}
+async function ensureFonts(){try{await Promise.all([document.fonts.load('800 60px "Bricolage Grotesque"'),document.fonts.load('700 30px "Bricolage Grotesque"'),document.fonts.load('500 26px "DM Sans"'),document.fonts.load('700 22px "DM Sans"')]);}catch(e){}}
+function drawBackground(x,code,img){
+  var sx=W-STUB,rnd=seedRng(code);
+  if(img){
+    var s=Math.max(W/img.width,H/img.height),w=img.width*s,hh=img.height*s;x.drawImage(img,(W-w)/2,(H-hh)/2,w,hh);
+    var g=x.createLinearGradient(0,0,sx,0);g.addColorStop(0,"rgba(5,28,24,.9)");g.addColorStop(1,"rgba(5,28,24,.55)");x.fillStyle=g;x.fillRect(0,0,sx,H);
+    x.fillStyle="rgba(5,28,24,.35)";x.fillRect(sx,0,STUB,H);
+  }else{
+    var g2=x.createLinearGradient(0,0,W,H);g2.addColorStop(0,"#062B27");g2.addColorStop(.55,"#0E5A4E");g2.addColorStop(1,"#0B4660");x.fillStyle=g2;x.fillRect(0,0,W,H);
+    var ox=sx*(.55+rnd()*.35),oy=-60-rnd()*60,n=22+Math.floor(rnd()*10),a0=rnd()*Math.PI;
+    for(var i=0;i<n;i++){var a=a0+i*(Math.PI*2/n)/1,b=a+(Math.PI*2/n)/2;x.beginPath();x.moveTo(ox,oy);x.lineTo(ox+Math.cos(a)*2400,oy+Math.sin(a)*2400);x.lineTo(ox+Math.cos(b)*2400,oy+Math.sin(b)*2400);x.closePath();x.fillStyle="rgba(255,255,255,.045)";x.fill();}
+    var gl=x.createRadialGradient(ox,oy+120,10,ox,oy+120,720);gl.addColorStop(0,"rgba(245,178,27,.42)");gl.addColorStop(1,"rgba(245,178,27,0)");x.fillStyle=gl;x.fillRect(0,0,W,H);
+    var cols=["245,178,27","255,255,255","240,98,120","120,220,200"];
+    for(var k=0;k<46;k++){var cx=rnd()*W,cy=rnd()*H,r=10+rnd()*70,c=cols[Math.floor(rnd()*cols.length)],al=.05+rnd()*.16;
+      var rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,"rgba("+c+","+al+")");rg.addColorStop(.7,"rgba("+c+","+al*.6+")");rg.addColorStop(1,"rgba("+c+",0)");x.fillStyle=rg;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();}
+    var sh=x.createLinearGradient(0,0,sx,0);sh.addColorStop(0,"rgba(3,22,19,.55)");sh.addColorStop(1,"rgba(3,22,19,0)");x.fillStyle=sh;x.fillRect(0,0,sx,H);
+  }
+}
+function drawQR(x,code,cx,top,size){
+  var pad=18,left=cx-size/2;
+  x.fillStyle="#FFFFFF";x.beginPath();x.roundRect?x.roundRect(left-pad,top-pad,size+pad*2,size+pad*2,16):x.rect(left-pad,top-pad,size+pad*2,size+pad*2);x.fill();
+  x.fillStyle="#0A3A33";
+  if(window.qrcode){try{var q=window.qrcode(0,"M");q.addData(code);q.make();var n=q.getModuleCount(),cell=size/n;
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c)){var x0=Math.round(left+c*cell),y0=Math.round(top+r*cell);x.fillRect(x0,y0,Math.round(left+(c+1)*cell)-x0,Math.round(top+(r+1)*cell)-y0);}return;}catch(e){}}
+  var rnd=seedRng(code),bx=left;while(bx<left+size-6){var bw=3+Math.floor(rnd()*7);x.fillRect(bx,top,bw,size);bx+=bw+3+Math.floor(rnd()*6);}
+}
+async function renderTicket(t){
+  await ensureFonts();
+  var cfg=state.config,c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
+  var img=null;if(cfg.bg){try{img=await loadImg(cfg.bg)}catch(e){img=null}}
+  var D='"Bricolage Grotesque","Trebuchet MS",sans-serif',B='"DM Sans",system-ui,sans-serif',M='ui-monospace,Menlo,Consolas,monospace';
+  var sx=W-STUB,L=76,maxW=sx-L-70;
+  x.save();ticketPath(x);x.clip();
+  drawBackground(x,t.code,img);
+  /* stub panel */
+  x.fillStyle="#F3F8F5";x.fillRect(sx,0,STUB,H);
+  x.restore();
+  x.save();ticketPath(x);x.clip();
+  x.strokeStyle="rgba(10,58,51,.35)";x.lineWidth=3;x.setLineDash([12,12]);x.beginPath();x.moveTo(sx,34);x.lineTo(sx,H-34);x.stroke();x.setLineDash([]);
+  x.restore();
+  x.textBaseline="alphabetic";x.textAlign="left";
+  /* header */
+  drawLogo(x,L,52,56);
+  x.fillStyle="#fff";x.font="800 30px "+D;spaced(x,1);x.fillText("TENDO'S TECH",L+72,92);spaced(x,0);
+  var pill="ADMIT ONE";x.font="700 22px "+B;spaced(x,4);var pw=x.measureText(pill).width+44;
+  x.fillStyle="#F5B21B";x.beginPath();x.roundRect?x.roundRect(sx-70-pw,56,pw,48,24):x.rect(sx-70-pw,56,pw,48);x.fill();
+  x.fillStyle="#2F2000";x.fillText(pill,sx-70-pw+24,88);spaced(x,0);
+  /* title */
+  x.fillStyle="#FFFFFF";var ts=fit(x,cfg.title||"Event",800,D,82,48,maxW*1.0);x.font="800 "+ts+"px "+D;
+  var tl=wrap(x,cfg.title||"Event",maxW,2),ty=190;tl.forEach(function(l,i){x.fillText(l,L,ty+i*(ts+8))});
+  var y=ty+(tl.length-1)*(ts+8);
+  /* guest */
+  y+=62;x.fillStyle="#F5B21B";x.font="700 20px "+B;spaced(x,5);x.fillText("ISSUED TO",L,y);spaced(x,0);
+  var ns=fit(x,t.name,700,D,62,34,maxW);x.fillStyle="#fff";x.font="700 "+ns+"px "+D;x.fillText(t.name,L,y+ns+8);
+  if(cfg.contact){x.font="500 30px "+B;x.fillStyle="rgba(255,255,255,.88)";x.fillText("Contact  "+cfg.contact,L,y+ns+56);}
+  /* quote */
+  if(cfg.quote){x.font="italic 500 27px "+B;x.fillStyle="rgba(255,255,255,.82)";var ql=wrap(x,"“"+cfg.quote+"”",maxW,2);
+    var qb=H-218;ql.forEach(function(l,i){x.fillText(l,L,qb-(ql.length-1-i)*36)});}
+  /* meta */
+  var cols=[["DATE ISSUED",fmtDate(t.issuedAt)]];if(cfg.date)cols.push(["EVENT DATE",fmtDay(cfg.date)]);if(cfg.location)cols.push(["LOCATION",cfg.location]);
+  var cw=maxW/cols.length;
+  cols.forEach(function(col,i){var cx=L+i*cw;x.fillStyle="#F5B21B";x.font="700 18px "+B;spaced(x,4);x.fillText(col[0],cx,H-146);spaced(x,0);
+    x.fillStyle="#fff";var vs=fit(x,col[1],600,B,28,18,cw-24);x.font="600 "+vs+"px "+B;x.fillText(wrap(x,col[1],cw-24,1)[0],cx,H-108);});
+  x.fillStyle="rgba(255,255,255,.6)";x.font="500 19px "+B;x.fillText("© "+(new Date(t.issuedAt).getFullYear()||new Date().getFullYear())+" Tendoprosper Tech",L,H-50);
+  /* stub */
+  var mx=sx+STUB/2;x.textAlign="center";
+  x.fillStyle="#566F68";x.font="700 20px "+B;spaced(x,5);x.fillText("PERSONAL NUMBER",mx,150);spaced(x,0);
+  x.fillStyle="#FFFFFF";x.strokeStyle="#0E5A4E";x.lineWidth=5;x.beginPath();x.roundRect?x.roundRect(mx-175,190,350,230,26):x.rect(mx-175,190,350,230);x.fill();x.stroke();
+  x.fillStyle="#0A3A33";spaced(x,8);var cs=fit(x,t.code,800,M,128,60,300);x.font="800 "+cs+"px "+M;x.fillText(t.code,mx+4,190+115+cs*.33);spaced(x,0);
+  x.fillStyle="#566F68";x.font="500 22px "+B;x.fillText("Show this number at the gate",mx,H-190);
+  drawLogo(x,mx-20,H-120,40);x.fillStyle="#0A3A33";x.font="800 20px "+D;x.fillText("Tendo's Tech",mx,H-48);
+  x.textAlign="left";
+  return c;
+}
+function safeName(s){return s.replace(/[^\p{L}\p{N} ._-]/gu,"").trim().replace(/\s+/g,"-").slice(0,40)||"ticket";}
+async function getDownloads(){if(downloadsCap!==undefined)return downloadsCap;try{downloadsCap=window.claude&&window.claude.use?await window.claude.use("downloads"):null}catch(e){downloadsCap=null}return downloadsCap;}
+async function saveTicket(){
+  if(!lastTicket)return;
+  var dl=await getDownloads();
+  if(!dl){toast("Press and hold the ticket image to save it.");return;}
+  try{
+    var blob=await new Promise(function(r){lastTicket.canvas.toBlob(r,"image/png")});
+    await dl.save({filename:"Ticket-"+safeName(lastTicket.t.name)+"-"+lastTicket.t.code+".png",data:blob});
+    toast("Ticket saved");
+  }catch(e){
+    if(e&&e.code==="declined")return;
+    toast(e&&e.code==="host_unavailable"?"This app cannot save files. Press and hold the image instead.":"Could not save. Press and hold the image to save it.");
+  }
+}
+async function showTicket(t,auto){
+  $("#ttitle").textContent=auto?"Ticket created":t.name;
+  $("#tImg").removeAttribute("src");openOv("#ovTicket");
+  try{
+    var canvas=await renderTicket(t);lastTicket={t:t,canvas:canvas};
+    $("#tImg").src=canvas.toDataURL("image/png");$("#tImg").alt="Ticket for "+t.name+", code "+t.code;
+  }catch(e){toast("The ticket image could not be drawn.");return;}
+  if(auto)saveTicket();
+}
+$("#tDl").addEventListener("click",saveTicket);
+
+/* ---------- event details ---------- */
+var pendingBg=null;
+function bgUI(){var has=!!pendingBg;$("#bgPrev").hidden=!has;if(has)$("#bgPrev").src=pendingBg;$("#bgClear").hidden=!has;}
+$("#btnSettings").addEventListener("click",function(){
+  var c=state.config;$("#sTitle").value=c.title||"";$("#sDate").value=c.date||"";$("#sLoc").value=c.location||"";$("#sContact").value=c.contact||"";$("#sQuote").value=c.quote||"";$("#sErr").textContent="";$("#sBg").value="";
+  pendingBg=c.bg||"";bgUI();openOv("#ovSettings");
+});
+$("#bgClear").addEventListener("click",function(){pendingBg="";$("#sBg").value="";bgUI();});
+$("#sBg").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var fr=new FileReader();
+  fr.onload=async function(){
+    try{
+      var im=await loadImg(fr.result),cw=1000,ch=Math.round(cw*H/W),cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
+      var s=Math.max(cw/im.width,ch/im.height),w=im.width*s,hh=im.height*s;cv.getContext("2d").drawImage(im,(cw-w)/2,(ch-hh)/2,w,hh);
+      var out="",qs=[.8,.65,.5,.4];for(var i=0;i<qs.length;i++){out=cv.toDataURL("image/jpeg",qs[i]);if(out.length<170000)break;}
+      if(out.length>=170000){$("#sErr").textContent="That image is too detailed. Try a smaller or simpler picture.";return;}
+      pendingBg=out;$("#sErr").textContent="";bgUI();
+    }catch(err){$("#sErr").textContent="That file could not be read as an image.";}
+  };
+  fr.readAsDataURL(f);
+});
+$("#fSettings").addEventListener("submit",async function(e){
+  e.preventDefault();
+  var c={title:$("#sTitle").value.trim()||DEFAULTS.title,date:$("#sDate").value,location:$("#sLoc").value.trim(),contact:$("#sContact").value.trim(),quote:$("#sQuote").value.trim(),bg:pendingBg||""};
+  try{await store.saveConfig(c);closeOv($("#ovSettings"));toast("Event details saved");}
+  catch(err){$("#sErr").textContent="Could not save. You may have view-only access.";}
+});
+
+/* ---------- check number ---------- */
+function plain(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function scanMsg(kind,title,sub,extra){
+  var box=$("#scResult");box.replaceChildren();
+  var col=kind==="ok"?"var(--ok)":kind==="warn"?"var(--warn)":"var(--danger)",bg=kind==="ok"?"var(--ok-bg)":"var(--surface-2)";
+  box.append(h("div",{style:"border:2px solid "+col+";background:"+bg+";border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px"},
+    h("strong",{style:"font-family:var(--display);font-size:1.3rem;color:"+col,text:title}),
+    sub?h("div",{style:"font-size:1.1rem;font-weight:600;overflow-wrap:anywhere",text:sub}):null,extra||null));
+}
+async function checkCode(raw){
+  var p=plain(raw);$("#scCode").value="";
+  if(!p){scanMsg("bad","Type the number","Enter the personal number printed on the ticket.");return;}
+  var t=state.tickets.filter(function(x){return plain(x.code)===p})[0];
+  if(!t){scanMsg("bad","Not authorized","No ticket has the number "+p+".");return;}
+  var meta=h("small",{class:"code",text:t.code+"  ·  issued "+fmtDate(t.issuedAt)});
+  if(t.entered){scanMsg("warn","Already used",t.name,h("div",null,meta,h("div",{class:"hint",text:"Entered at "+fmtTime(t.enteredAt)+(fmtDate(t.enteredAt)?" on "+fmtDate(t.enteredAt):"")+"."})));return;}
+  state.pending[t.code]=1;
+  try{await store.patch(t.code,{entered:true,enteredAt:new Date().toISOString()});}
+  catch(e){delete state.pending[t.code];scanMsg("warn","Valid ticket, but not saved",t.name,h("div",{class:"hint",text:"You may have view-only access, so entry could not be recorded."}));return;}
+  delete state.pending[t.code];
+  scanMsg("ok","Authorized · marked as entered",t.name,h("div",null,meta,h("div",{class:"btns",style:"margin-top:8px"},
+    h("button",{class:"btn small",type:"button",text:"Undo",onclick:async function(){try{await store.patch(t.code,{entered:false,enteredAt:""});scanMsg("warn","Entry undone",t.name);}catch(e){toast("Could not undo.");}}}))));
+}
+function openScan(){$("#scResult").replaceChildren();$("#scCode").value="";openOv("#ovScan");setTimeout(function(){$("#scCode").focus()},60);}
+$("#btnScan").addEventListener("click",openScan);$("#btnScan2").addEventListener("click",openScan);
+$("#scForm").addEventListener("submit",function(e){e.preventDefault();checkCode($("#scCode").value);setTimeout(function(){$("#scCode").focus()},30);});
+$("#scCode").addEventListener("input",function(e){var p=plain(e.target.value);if(p.length<5)return;var longer=state.tickets.some(function(t){var c=plain(t.code);return c.length>p.length&&c.indexOf(p)===0;});if(!longer)checkCode(e.target.value);});
+
+/* ---------- home screen shortcut ---------- */
+var deferredPrompt=null,noInstall=false;
+try{noInstall=localStorage.getItem("tt.noinstall")==="1"}catch(e){}
+function standalone(){try{return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}catch(e){return false}}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferredPrompt=e;});
+if(!noInstall&&!standalone())$("#installBar").hidden=false;
+$("#installX").addEventListener("click",function(){$("#installBar").hidden=true;try{localStorage.setItem("tt.noinstall","1")}catch(e){}});
+$("#installGo").addEventListener("click",async function(){
+  if(deferredPrompt){try{deferredPrompt.prompt();await deferredPrompt.userChoice;}catch(e){}deferredPrompt=null;return;}
+  var ua=navigator.userAgent||"",steps;
+  if(/iPhone|iPad|iPod/.test(ua))steps=["Tap the Share button (the square with an arrow) in Safari.","Scroll down and tap Add to Home Screen.","Tap Add."];
+  else if(/Android/.test(ua))steps=["Tap the ⋮ menu at the top right of Chrome.","Tap Add to Home screen (or Install app).","Tap Add."];
+  else steps=["Open your browser's menu.","Choose Add to Home Screen, or Install app.","Confirm the name and tap Add."];
+  var ol=$("#instSteps");ol.replaceChildren();steps.forEach(function(s){ol.append(h("li",{text:s}))});
+  openOv("#ovInstall");
+});
+
+route();init();
+})();
+</script>
+
+</body></html>
