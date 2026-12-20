@@ -3,14 +3,14 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebas
 import { firebaseConfig } from "./firebase-config.js";
 
 export {
-  doc, collection, onSnapshot, setDoc, updateDoc, serverTimestamp
+  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export const configured = !!firebaseConfig.apiKey && !/^PASTE/.test(firebaseConfig.apiKey) && !/^PASTE/.test(firebaseConfig.projectId);
 export const app = configured ? initializeApp(firebaseConfig) : null;
 export const db = app ? getFirestore(app) : null;
 
-export const DEFAULTS = { open: false, title: "Annual Conference", date: "", location: "", quote: "", contact: "", bg: "" };
+export const DEFAULTS = { open: false, title: "Annual Conference", date: "", location: "", quote: "", contact: "", bg: "", staffOpen: false, supportNumber: "+256702640109", staffFee: "UGX 40,000" };
 
 /* ---------- small helpers ---------- */
 export const $ = (s, r) => (r || document).querySelector(s);
@@ -37,7 +37,8 @@ export function cleanSettings(d) {
   d = d || {};
   return {
     open: d.open === true, title: String(d.title || DEFAULTS.title), date: String(d.date || ""), location: String(d.location || ""),
-    quote: String(d.quote || ""), contact: String(d.contact || ""), bg: String(d.bg || "")
+    quote: String(d.quote || ""), contact: String(d.contact || ""), bg: String(d.bg || ""),
+    staffOpen: d.staffOpen === true, supportNumber: String(d.supportNumber || DEFAULTS.supportNumber), staffFee: String(d.staffFee || DEFAULTS.staffFee)
   };
 }
 

@@ -1,8 +1,9 @@
 # Tendo's Tech Tickets (GitHub Pages + Firebase)
 
-Two pages:
+Three pages:
 
 - `index.html` is the public link. Anyone can make a ticket while you have issuing switched ON.
+- `staff.html` is for people you add as staff (see below).
 - `admin.html` is yours. Sign in with Google to see the ticket count, the names, switch issuing ON or OFF, remove tickets, and handle entry at the gate.
 
 Only the admin Google account can read tickets or change anything. Visitors can only create a new ticket, and only while issuing is ON. Switching OFF takes effect straight away, even for people who already have the link open.
@@ -45,3 +46,14 @@ Only the admin Google account can read tickets or change anything. Visitors can 
 - The `firebaseConfig` values are not secrets. The rules in `firestore.rules` are what protect your data.
 - Anyone with the link can make tickets with any name while issuing is ON. If you see abuse, tap OFF.
 - Free Firebase plan limits are far above what an event needs (tens of thousands of reads and thousands of writes per day).
+
+## Staff
+Staff sign in with their own Google account at `staff.html`. They can create tickets, remove tickets and manage entry. They cannot switch issuing on or off, see settings, or see the public link.
+
+1. Open `admin.html`, go to the **Staff** tab.
+2. Add the staff member's Google email.
+3. Turn **Staff access** ON, and send them the staff link shown on that tab.
+
+- Every ticket made by staff records who made it. The **Overview** tab shows a "Made by" count for each creator, and the **Tickets** tab can be filtered by creator.
+- Turning **Staff access** OFF shows staff a message with your WhatsApp number and the amount to subscribe. You can change the number and amount on the Staff tab.
+- Whenever `firestore.rules` changes, paste it into Firebase again (Firestore Database > Rules) and click Publish.

@@ -101,3 +101,9 @@ button,input,textarea{font:inherit;color:inherit}
 .foot{color:var(--muted);font-size:.82rem;text-align:center}
 .bgprev{width:100%;aspect-ratio:2.22;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tabs.five{grid-template-columns:repeat(5,1fr)}
+.tabs.five button{font-size:.82rem;padding:0 2px}
+.steps{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:10px}
+a.btn{text-decoration:none;color:inherit}
+a.btn.primary{color:var(--btn-fg)}
+.num-big{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.04em;user-select:all}
