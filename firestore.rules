@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Replace with the Google account email you will sign in with on admin.html
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL';
+    }
+
+    // Event details and the on/off switch. Everyone can read, only the admin can change.
+    match /settings/event {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Tickets. Visitors can only create a new ticket, and only while issuing is switched on.
+    // They cannot read, change or delete any ticket. A removed ticket stays as a hidden
+    // record, so its number can never be created again.
+    match /tickets/{code} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        exists(/databases/$(database)/documents/settings/event)
+        && get(/databases/$(database)/documents/settings/event).data.open == true
+        && code.matches('^[A-Z2-9]{5}$')
+        && request.resource.data.keys().hasOnly(['name', 'issuedAt', 'entered', 'enteredAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.issuedAt == request.time
+        && request.resource.data.entered == false
+        && request.resource.data.enteredAt == ''
+      );
+    }
+  }
+}
