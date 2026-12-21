@@ -164,6 +164,16 @@ export function waShareUrl(t, cfg) {
   return "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
 }
 export const PAGE = 100;
+/** Opens the phone's share sheet with the ticket as an image file (pick WhatsApp there). Returns true if it was shared or the person closed the sheet. */
+export async function shareTicketImage(canvas, t, cfg) {
+  try {
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+    const file = new File([blob], "Ticket-" + safeName(t.name) + "-" + t.code + ".png", { type: "image/png" });
+    const data = { files: [file], title: "Ticket for " + t.name, text: "Hello " + t.name + ", here is your ticket for " + (cfg.title || "the event") + ". Your personal number is " + t.code + "." };
+    if (!navigator.canShare || !navigator.canShare(data)) return false;
+    await navigator.share(data); return true;
+  } catch (e) { return !!(e && e.name === "AbortError"); }
+}
 /** Reads an image file and returns a JPEG data URL under `limit` characters, or throws. */
 export function readImage(file, cw, limit) {
   return new Promise((res, rej) => {
