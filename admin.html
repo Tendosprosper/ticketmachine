@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tendo's Tech Admin</title>
 <meta name="robots" content="noindex">
+<link rel="manifest" href="manifest-admin.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tendo Tickets">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0E5A4E">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -219,10 +226,10 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, shareTicketImage, readImage, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
+import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, shareTicketImage, setupInstall, readImage, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-$("#logo").innerHTML = LOGO_SVG;
+$("#logo").innerHTML = LOGO_SVG; setupInstall();
 const S = { tickets: [], retired: new Set(), cfg: { ...DEFAULTS }, tab: "home", filter: "all", q: { list: "", entry: "" }, confirm: "", pending: new Set(), unsub: [], by: "all", staff: [], confirmStaff: "", editStaff: "", all: [], raw: [], links: [], pendingSeBg: "", events: [], evSel: "", lim: { list: PAGE, entry: PAGE }, confirmNew: false };
 const msg = (t, warm) => { const m = $("#msg"); m.hidden = !t; m.className = "notice" + (warm ? " warm" : ""); m.textContent = t || ""; };
 const issued = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : new Date());
