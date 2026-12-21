@@ -4,128 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tendo's Tech Tickets</title>
-<meta name="description" content="Get your event ticket with a personal number.">
 <meta name="theme-color" content="#0E5A4E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<meta http-equiv="refresh" content="0; url=staff.html">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <span id="logo"></span>
-    <div class="brand"><b>Tendo's Tech</b><span id="eventName">Event tickets</span></div>
-  </header>
-
-  <div class="notice" id="setup" hidden></div>
-
-  <section class="card" id="closedCard" hidden>
-    <div class="pad">
-      <h2>Tickets are closed</h2>
-      <p class="hint" style="margin:0;font-size:1rem">Ticket issuing is switched off right now. Please contact the organiser.</p>
-      <p class="hint" style="margin:0" id="closedContact"></p>
-    </div>
-  </section>
-
-  <section class="card" id="formCard" hidden>
-    <form class="pad" id="fCreate" novalidate>
-      <h2>Get your ticket</h2>
-      <div class="field"><label for="fName">Full name</label><input type="text" id="fName" maxlength="60" autocomplete="name" placeholder="e.g. Grace Nakato"></div>
-      <div class="err" id="cErr" role="alert"></div>
-      <button class="btn primary" type="submit" id="cGo">Create &amp; download my ticket</button>
-    </form>
-  </section>
-
-  <section class="card" id="resultCard" hidden>
-    <div class="pad">
-      <h2 id="rTitle">Your ticket is ready</h2>
-      <img class="preview" id="tImg" alt="Your ticket">
-      <p class="hint" style="margin:0">Keep your personal number. If the download did not start, press and hold the ticket to save it.</p>
-      <div class="btns">
-        <button class="btn primary" type="button" id="tDl">Download again</button>
-        <button class="btn" type="button" id="tNew">Make another ticket</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="card" id="mineCard" hidden>
-    <div class="card-h"><h2>Tickets made on this device</h2></div>
-    <ul class="list" id="mine"></ul>
-  </section>
-
-  <section class="card" id="staffCard">
-    <div class="pad">
-      <h2>Staff</h2>
-      <p class="hint" style="margin:0">Checking tickets, managing entry or removing tickets? Sign in with your Google account.</p>
-      <a class="btn" href="staff.html">Staff sign in</a>
-    </div>
-  </section>
-
+  <header class="top"><span id="logo"></span><div class="brand"><b>Tendo's Tech</b><span>Event tickets</span></div></header>
+  <section class="card"><div class="pad">
+    <h2>Tickets are issued by staff</h2>
+    <p class="hint" style="margin:0;font-size:1rem">Sign in with your staff Google account to create tickets and manage entry.</p>
+    <a class="btn primary" href="staff.html">Staff sign in</a>
+  </div></section>
   <div class="foot">© Tendoprosper Tech</div>
 </div>
-<div class="toast" id="toast" role="status" hidden></div>
-
 <script type="module">
-import { configured, db, doc, onSnapshot, setDoc, serverTimestamp, DEFAULTS, cleanSettings, $, h, fmtDate, newCode, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
-
-$("#logo").innerHTML = LOGO_SVG;
-let cfg = { ...DEFAULTS }, ready = false, last = null;
-const MINE = "tt.mine";
-const load = () => { try { return JSON.parse(localStorage.getItem(MINE) || "[]"); } catch (e) { return []; } };
-const save = (l) => { try { localStorage.setItem(MINE, JSON.stringify(l.slice(0, 30))); } catch (e) {} };
-
-function show() {
-  $("#eventName").textContent = cfg.title || "Event tickets";
-  $("#formCard").hidden = !(ready && cfg.open);
-  $("#closedCard").hidden = !(ready && !cfg.open);
-  $("#closedContact").textContent = cfg.contact ? "Contact: " + cfg.contact : "";
-  const mine = load(); $("#mineCard").hidden = !mine.length;
-  const ul = $("#mine"); ul.replaceChildren();
-  mine.forEach((t) => ul.append(h("li", { class: "row" },
-    h("div", { class: "who" }, h("strong", { text: t.name }), h("small", null, h("span", { class: "code", text: t.code }), "  ·  " + fmtDate(t.issuedAt))),
-    h("button", { class: "btn small", type: "button", text: "View / download", onclick: () => showTicket(t, false) }))));
-}
-
-async function showTicket(t, fresh) {
-  $("#rTitle").textContent = fresh ? "Your ticket is ready" : t.name;
-  $("#resultCard").hidden = false; $("#tImg").removeAttribute("src");
-  try {
-    const canvas = await renderTicket(t, cfg); last = { t, canvas };
-    $("#tImg").src = canvas.toDataURL("image/png"); $("#tImg").alt = "Ticket for " + t.name + ", number " + t.code;
-    $("#resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
-    if (fresh) downloadTicket(canvas, t);
-  } catch (e) { toast("The ticket image could not be drawn."); }
-}
-
-if (!configured) {
-  $("#setup").hidden = false; $("#setup").textContent = setupNotice();
-} else {
-  let slow = setTimeout(() => { if (!ready) { $("#setup").hidden = false; $("#setup").className = "notice warm"; $("#setup").textContent = "Still connecting. Check your internet connection."; } }, 10000);
-  onSnapshot(doc(db, "settings", "event"), (s) => {
-    clearTimeout(slow); $("#setup").hidden = true; cfg = cleanSettings(s.exists() ? s.data() : {}); ready = true; show();
-  }, () => { clearTimeout(slow); $("#setup").hidden = false; $("#setup").className = "notice"; $("#setup").textContent = "Could not reach the ticket service. Try again in a moment."; });
-}
-
-let busy = false;
-$("#fCreate").addEventListener("submit", async (e) => {
-  e.preventDefault(); if (busy) return;
-  const name = $("#fName").value.replace(/\s+/g, " ").trim();
-  if (name.length < 2) { $("#cErr").textContent = "Enter your full name."; return; }
-  busy = true; $("#cGo").disabled = true; $("#cErr").textContent = "";
-  let code = null, closed = false;
-  for (let i = 0; i < 10 && !code; i++) {
-    const c = newCode();
-    try { await setDoc(doc(db, "tickets", c), { name, issuedAt: serverTimestamp(), entered: false, enteredAt: "" }); code = c; }
-    catch (err) { if (err && err.code === "permission-denied") { if (!cfg.open) { closed = true; break; } continue; } break; }
-  }
-  busy = false; $("#cGo").disabled = false;
-  if (!code) { $("#cErr").textContent = closed ? "Ticket issuing was just switched off. Please contact the organiser." : "The ticket could not be created. Check your connection and try again."; return; }
-  const t = { name, code, issuedAt: new Date().toISOString() };
-  const l = load(); l.unshift(t); save(l);
-  $("#fName").value = ""; show(); await showTicket(t, true);
-});
-$("#tDl").addEventListener("click", () => last && downloadTicket(last.canvas, last.t));
-$("#tNew").addEventListener("click", () => { $("#resultCard").hidden = true; $("#fName").focus(); window.scrollTo({ top: 0, behavior: "smooth" }); });
-show();
+import { LOGO_SVG } from "./common.js";
+document.getElementById("logo").innerHTML = LOGO_SVG;
 </script>
 </body>
 </html>
