@@ -2,35 +2,90 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Replace with the Google account email you will sign in with on admin.html
+    // Replace with the Google email you will sign in with on admin.html
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'REPLACE_WITH_YOUR_ADMIN_EMAIL';
+        && request.auth.token.email == 'tendoprosper28@gmail.com';
     }
 
-    // Event details and the on/off switch. Everyone can read, only the admin can change.
-    match /settings/event {
-      allow read: if true;
-      allow write: if isAdmin();
+    // A staff member is a signed-in Google account the admin added on the Staff tab,
+    // and only while the admin has Staff access switched ON. They can always view.
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/settings/event).data.get('staffOpen', false) == true;
     }
 
-    // Tickets. Visitors can only create a new ticket, and only while issuing is switched on.
-    // They cannot read, change or delete any ticket. A removed ticket stays as a hidden
-    // record, so its number can never be created again.
-    match /tickets/{code} {
-      allow read, update, delete: if isAdmin();
-      allow create: if isAdmin() || (
-        exists(/databases/$(database)/documents/settings/event)
-        && get(/databases/$(database)/documents/settings/event).data.open == true
-        && code.matches('^[A-Z2-9]{5}$')
-        && request.resource.data.keys().hasOnly(['name', 'issuedAt', 'entered', 'enteredAt'])
+    // Staff who have not been switched off individually. Only these can create, tick or remove.
+    function isActiveStaff() {
+      return isStaff()
+        && get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('active', true) == true;
+    }
+
+    function validNewTicket(code) {
+      return code.matches('^[A-Z2-9]{5}$')
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 60
         && request.resource.data.issuedAt == request.time
         && request.resource.data.entered == false
-        && request.resource.data.enteredAt == ''
+        && request.resource.data.enteredAt == '';
+    }
+
+    // Event details, the public ON/OFF switch and the staff switch.
+    // Everyone can read, only the admin can change.
+    match /settings/event {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // The list of staff emails. Admin only.
+    // Admin manages everything. A staff member can read only their own profile,
+    // and can only add 1 to their own ticket counter, and only while active.
+    match /staff/{email} {
+      allow read: if isAdmin()
+        || (request.auth != null && request.auth.token.email_verified == true
+            && request.auth.token.email.lower() == email);
+      allow write: if isAdmin();
+      allow update: if isActiveStaff()
+        && request.auth.token.email.lower() == email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['made'])
+        && request.resource.data.made == resource.data.get('made', 0) + 1;
+    }
+
+    // Tickets.
+    // Visitors cannot create tickets. Staff can read, create, tick entry and remove (never edit names or dates).
+    // A removed ticket stays as a hidden record, so its number can never be created again.
+    match /tickets/{code} {
+      allow read: if isAdmin() || isStaff();
+      allow delete: if isAdmin();
+      // A staff ticket has name, issuedAt, entered, enteredAt and "by" (the staff member's own email).
+      // Only the admin or active staff can create tickets. There is no public creation.
+      allow create: if isAdmin() || (validNewTicket(code) && (
+        (isActiveStaff()
+          && request.resource.data.keys().hasOnly(['name', 'issuedAt', 'entered', 'enteredAt', 'by'])
+          && 'by' in request.resource.data
+          && request.resource.data.by == request.auth.token.email.lower()
+          // Ticket limit: the same save must raise the staff counter by 1, and never past the limit.
+          && getAfter(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('made', 0)
+             == get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('made', 0) + 1
+          && (get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('max', 0) == 0
+              || getAfter(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('made', 0)
+                 <= get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('max', 0)))
+      ));
+      allow update: if isAdmin() || (
+        isActiveStaff()
+        && !('removed' in resource.data)
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entered', 'enteredAt'])
+            && request.resource.data.entered is bool
+            && request.resource.data.enteredAt is string)
+          || (request.resource.data.keys().hasOnly(['removed', 'removedAt'])
+            && request.resource.data.removed == true
+            && request.resource.data.removedAt is string)
+        )
       );
     }
   }
