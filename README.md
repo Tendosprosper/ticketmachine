@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36635367/README.md)
+[README.md](https://github.com/user-attachments/files/36636407/README.md)
 # Tendo's Tech Tickets (GitHub Pages + Firebase)
 
 Three pages:
@@ -61,3 +61,6 @@ Staff sign in with their own Google account at `staff.html`. They can create tic
 
 ## Staff only
 Tickets can only be made by staff signed in with a Google account you added on the Staff tab. The main link opens the staff sign-in page. Each staff member can be switched off on their own (they can then only view), and can have their own name, phone, ticket wording, ticket limit and subscribe message.
+
+## More features
+Per-staff access-until date, guest list and staff report downloads (CSV), entry history (who ticked each person in), several events (Details tab, Start a new event), ticket types, WhatsApp share, backup file, and an event capacity. Open the admin page once after upgrading so older tickets are tagged with the first event.
