@@ -181,7 +181,7 @@ function update() {
   if (S.cfg.cats.length && $("#fCat").dataset.sig !== S.cfg.cats.join("|")) { $("#fCat").dataset.sig = S.cfg.cats.join("|"); $("#fCat").replaceChildren(...S.cfg.cats.map((c) => h("option", { value: c, text: c }))); }
   if (viewOnly() && (S.tab === "create")) S.tab = "home";
   document.querySelector('#tabs [data-t="create"]').hidden = viewOnly(); $("#goCreate").hidden = viewOnly();
-  if (want && S.unsubT && S.subEv !== S.cfg.evId) { S.unsubT(); S.unsubT = null; S.loaded = false; S.tickets = []; S.retired = new Set(); }
+  if (want && S.unsubT && S.subEv !== S.cfg.evId + "|" + (S.prof && S.prof.seeAll)) { S.unsubT(); S.unsubT = null; S.loaded = false; S.tickets = []; S.retired = new Set(); }
   if (want && !S.unsubT) subscribe();
   if (!want && S.unsubT) { S.unsubT(); S.unsubT = null; S.loaded = false; S.tickets = []; S.retired = new Set(); }
   $("#denied").hidden = !(ready && (!S.prof || (S.cfg.staffOpen && S.denied)));
@@ -191,11 +191,12 @@ function update() {
   render();
 }
 function subscribe() {
-  S.subEv = S.cfg.evId;
-  S.unsubT = onSnapshot(query(collection(db, "tickets"), where("ev", "==", S.cfg.evId)), (snap) => {
+  S.subEv = S.cfg.evId + "|" + (S.prof && S.prof.seeAll);
+  const base = collection(db, "tickets");
+  S.unsubT = onSnapshot(S.prof && S.prof.seeAll ? query(base, where("ev", "==", S.cfg.evId)) : query(base, where("by", "==", me())), (snap) => {
     const live = [], ret = new Set();
-    snap.docs.forEach((d) => { const v = d.data(); if (v.removed === true) ret.add(d.id); else live.push({ code: d.id, name: String(v.name || "Unnamed"), issuedAt: issued(v.issuedAt), entered: v.entered === true, enteredAt: v.enteredAt || "", enteredBy: String(v.enteredBy || ""), by: String(v.by || ""), cat: String(v.cat || "") }); });
-    S.tickets = live; S.retired = ret; S.loaded = true; update();
+    snap.docs.forEach((d) => { const v = d.data(); if (v.removed === true) ret.add(d.id); else live.push({ code: d.id, name: String(v.name || "Unnamed"), issuedAt: issued(v.issuedAt), entered: v.entered === true, enteredAt: v.enteredAt || "", enteredBy: String(v.enteredBy || ""), by: String(v.by || ""), cat: String(v.cat || ""), ev: String(v.ev || "main") }); });
+    S.tickets = live.filter((t) => (t.ev || "main") === S.cfg.evId); S.retired = ret; S.loaded = true; update();
   }, () => {
     S.unsubT = null; S.loaded = false; S.denied = true; $("#app").hidden = true;
     // If the admin just switched access off, the settings update arrives shortly and shows the lock message instead.
