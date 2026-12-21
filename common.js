@@ -3,7 +3,7 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebas
 import { firebaseConfig } from "./firebase-config.js";
 
 export {
-  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp
+  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export const configured = !!firebaseConfig.apiKey && !/^PASTE/.test(firebaseConfig.apiKey) && !/^PASTE/.test(firebaseConfig.projectId);
@@ -51,6 +51,16 @@ export function newCode() {
     if (/[A-Z]/.test(c) && /[0-9]/.test(c)) return c;
   }
 }
+/* ---------- per-staff profile ---------- */
+const str = (v, n) => String(v == null ? "" : v).slice(0, n || 200);
+export function cleanProfile(d) {
+  d = d || {};
+  const num = (v) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; };
+  return { email: str(d.email, 120), active: d.active !== false, name: str(d.name, 60), phone: str(d.phone, 24), title: str(d.title, 80), date: str(d.date, 10), location: str(d.location, 120), quote: str(d.quote, 200), max: num(d.max), made: num(d.made), supportNumber: str(d.supportNumber, 24), fee: str(d.fee, 30) };
+}
+export const effCfg = (cfg, p) => p ? { ...cfg, title: p.title || cfg.title, date: p.date || cfg.date, location: p.location || cfg.location, quote: p.quote || cfg.quote, contact: p.phone || cfg.contact } : cfg;
+export const supportFor = (cfg, p) => ({ number: (p && p.supportNumber) || cfg.supportNumber, fee: (p && p.fee) || cfg.staffFee });
+
 export const plain = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /* ---------- ticket image ---------- */
