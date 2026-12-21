@@ -107,3 +107,6 @@ button,input,textarea{font:inherit;color:inherit}
 a.btn{text-decoration:none;color:inherit}
 a.btn.primary{color:var(--btn-fg)}
 .num-big{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.04em;user-select:all}
+
+.tabs.six{grid-template-columns:repeat(6,1fr)}
+.tabs.six button{font-size:.72rem;padding:0 1px}
