@@ -44,6 +44,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Saved links shown on the admin Links tab. Admin only.
+    match /links/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Past events (archived details). Admin only.
     match /events/{id} {
       allow read, write: if isAdmin();
@@ -66,7 +71,10 @@ service cloud.firestore {
     // Visitors cannot create tickets. Staff can read, create, tick entry and remove (never edit names or dates).
     // A removed ticket stays as a hidden record, so its number can never be created again.
     match /tickets/{code} {
-      allow read: if isAdmin() || isStaff();
+      // Staff see only the tickets they made, unless the admin ticked "can see all tickets" for them.
+      allow read: if isAdmin() || (isStaff() && (
+        get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('seeAll', false) == true
+        || resource.data.by == request.auth.token.email.lower()));
       allow delete: if isAdmin();
       // A staff ticket has name, issuedAt, entered, enteredAt and "by" (the staff member's own email).
       // Only the admin or active staff can create tickets. There is no public creation.
