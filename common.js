@@ -3,14 +3,14 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebas
 import { firebaseConfig } from "./firebase-config.js";
 
 export {
-  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch
+  doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, serverTimestamp, writeBatch, query, where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export const configured = !!firebaseConfig.apiKey && !/^PASTE/.test(firebaseConfig.apiKey) && !/^PASTE/.test(firebaseConfig.projectId);
 export const app = configured ? initializeApp(firebaseConfig) : null;
 export const db = app ? getFirestore(app) : null;
 
-export const DEFAULTS = { open: false, title: "Annual Conference", date: "", location: "", quote: "", contact: "", bg: "", staffOpen: false, supportNumber: "+256702640109", staffFee: "UGX 40,000" };
+export const DEFAULTS = { open: false, title: "Annual Conference", date: "", location: "", quote: "", contact: "", bg: "", staffOpen: false, supportNumber: "+256702640109", staffFee: "UGX 40,000", evId: "main", cats: [], capacity: 0 };
 
 /* ---------- small helpers ---------- */
 export const $ = (s, r) => (r || document).querySelector(s);
@@ -38,7 +38,8 @@ export function cleanSettings(d) {
   return {
     open: d.open === true, title: String(d.title || DEFAULTS.title), date: String(d.date || ""), location: String(d.location || ""),
     quote: String(d.quote || ""), contact: String(d.contact || ""), bg: String(d.bg || ""),
-    staffOpen: d.staffOpen === true, supportNumber: String(d.supportNumber || DEFAULTS.supportNumber), staffFee: String(d.staffFee || DEFAULTS.staffFee)
+    staffOpen: d.staffOpen === true, supportNumber: String(d.supportNumber || DEFAULTS.supportNumber), staffFee: String(d.staffFee || DEFAULTS.staffFee),
+    evId: String(d.evId || "main"), cats: Array.isArray(d.cats) ? d.cats.map((c) => String(c).trim().slice(0, 20)).filter(Boolean).slice(0, 8) : [], capacity: Math.max(0, Math.floor(Number(d.capacity) || 0))
   };
 }
 
@@ -56,8 +57,12 @@ const str = (v, n) => String(v == null ? "" : v).slice(0, n || 200);
 export function cleanProfile(d) {
   d = d || {};
   const num = (v) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; };
-  return { email: str(d.email, 120), active: d.active !== false, name: str(d.name, 60), phone: str(d.phone, 24), title: str(d.title, 80), date: str(d.date, 10), location: str(d.location, 120), quote: str(d.quote, 200), max: num(d.max), made: num(d.made), supportNumber: str(d.supportNumber, 24), fee: str(d.fee, 30) };
+  return { email: str(d.email, 120), active: d.active !== false, name: str(d.name, 60), phone: str(d.phone, 24), title: str(d.title, 80), date: str(d.date, 10), location: str(d.location, 120), quote: str(d.quote, 200), max: num(d.max), made: num(d.made), supportNumber: str(d.supportNumber, 24), fee: str(d.fee, 30),
+    until: str(d.until, 10), untilMs: d.untilTs && d.untilTs.toDate ? d.untilTs.toDate().getTime() : 0 };
 }
+/** true when the admin switch is on and the access-until date has not passed */
+export const isOn = (p) => !!p && p.active && !(p.untilMs && Date.now() >= p.untilMs);
+export const expired = (p) => !!p && p.active && !!p.untilMs && Date.now() >= p.untilMs;
 export const effCfg = (cfg, p) => p ? { ...cfg, title: p.title || cfg.title, date: p.date || cfg.date, location: p.location || cfg.location, quote: p.quote || cfg.quote, contact: p.phone || cfg.contact } : cfg;
 export const supportFor = (cfg, p) => ({ number: (p && p.supportNumber) || cfg.supportNumber, fee: (p && p.fee) || cfg.staffFee });
 
@@ -113,7 +118,7 @@ export async function renderTicket(t, cfg) {
   x.fillStyle = "#FFFFFF"; const ts = fit(x, cfg.title || "Event", 800, D, 82, 48, maxW); x.font = "800 " + ts + "px " + D;
   const tl = wrap(x, cfg.title || "Event", maxW, 2), ty = 190; tl.forEach((l, i) => x.fillText(l, L, ty + i * (ts + 8)));
   let y = ty + (tl.length - 1) * (ts + 8);
-  y += 62; x.fillStyle = "#F5B21B"; x.font = "700 20px " + B; spaced(x, 5); x.fillText("ISSUED TO", L, y); spaced(x, 0);
+  y += 62; x.fillStyle = "#F5B21B"; x.font = "700 20px " + B; spaced(x, 5); x.fillText("ISSUED TO" + (t.cat ? "  ·  " + String(t.cat).toUpperCase() : ""), L, y); spaced(x, 0);
   const ns = fit(x, t.name, 700, D, 62, 34, maxW); x.fillStyle = "#fff"; x.font = "700 " + ns + "px " + D; x.fillText(t.name, L, y + ns + 8);
   if (cfg.contact) { x.font = "500 30px " + B; x.fillStyle = "rgba(255,255,255,.88)"; x.fillText("Contact  " + cfg.contact, L, y + ns + 56); }
   if (cfg.quote) { x.font = "italic 500 27px " + B; x.fillStyle = "rgba(255,255,255,.82)"; const ql = wrap(x, "“" + cfg.quote + "”", maxW, 2); const qb = H - 218; ql.forEach((l, i) => x.fillText(l, L, qb - (ql.length - 1 - i) * 36)); }
@@ -139,6 +144,20 @@ export function downloadTicket(canvas, t) {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }, "image/png");
 }
+
+/* ---------- exports and sharing ---------- */
+export const csvCell = (v) => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+export function downloadText(filename, text, type) {
+  const b = new Blob([type === "text/csv" ? "\ufeff" + text : text], { type: (type || "text/plain") + ";charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+export function waShareUrl(t, cfg) {
+  const lines = ["Hello " + t.name + ", your ticket for " + (cfg.title || "the event") + " is ready.", "Your personal number: " + t.code];
+  if (cfg.date) lines.push("Date: " + fmtDay(cfg.date)); if (cfg.location) lines.push("Location: " + cfg.location);
+  lines.push("Show this number at the gate.");
+  return "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
+}
+export const PAGE = 100;
 
 export const LOGO_SVG = '<svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Tendo\'s Tech logo"><path d="' + LOGO_BOX + '" fill="#F5B21B"/><path d="' + LOGO_T + '" fill="#0A3A33"/></svg>';
 export function setupNotice() {
