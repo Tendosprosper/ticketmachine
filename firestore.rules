@@ -18,10 +18,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/settings/event).data.get('staffOpen', false) == true;
     }
 
-    // Staff who have not been switched off individually. Only these can create, tick or remove.
+    // Staff who have not been switched off individually and whose "access until" date has not passed.
+    // Only these can create, tick or remove.
     function isActiveStaff() {
       return isStaff()
-        && get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('active', true) == true;
+        && get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('active', true) == true
+        && (get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('untilTs', null) == null
+            || request.time < get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.untilTs);
     }
 
     function validNewTicket(code) {
@@ -41,7 +44,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // The list of staff emails. Admin only.
+    // Past events (archived details). Admin only.
+    match /events/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Admin manages everything. A staff member can read only their own profile,
     // and can only add 1 to their own ticket counter, and only while active.
     match /staff/{email} {
@@ -65,8 +72,11 @@ service cloud.firestore {
       // Only the admin or active staff can create tickets. There is no public creation.
       allow create: if isAdmin() || (validNewTicket(code) && (
         (isActiveStaff()
-          && request.resource.data.keys().hasOnly(['name', 'issuedAt', 'entered', 'enteredAt', 'by'])
+          && request.resource.data.keys().hasOnly(['name', 'issuedAt', 'entered', 'enteredAt', 'by', 'ev', 'cat'])
           && 'by' in request.resource.data
+          && 'ev' in request.resource.data
+          && request.resource.data.ev == get(/databases/$(database)/documents/settings/event).data.get('evId', 'main')
+          && (!('cat' in request.resource.data) || (request.resource.data.cat is string && request.resource.data.cat.size() <= 20))
           && request.resource.data.by == request.auth.token.email.lower()
           // Ticket limit: the same save must raise the staff counter by 1, and never past the limit.
           && getAfter(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.get('made', 0)
@@ -79,9 +89,11 @@ service cloud.firestore {
         isActiveStaff()
         && !('removed' in resource.data)
         && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entered', 'enteredAt'])
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entered', 'enteredAt', 'enteredBy'])
             && request.resource.data.entered is bool
-            && request.resource.data.enteredAt is string)
+            && request.resource.data.enteredAt is string
+            && (request.resource.data.get('enteredBy', '') == ''
+                || request.resource.data.get('enteredBy', '') == request.auth.token.email.lower()))
           || (request.resource.data.keys().hasOnly(['removed', 'removedAt'])
             && request.resource.data.removed == true
             && request.resource.data.removedAt is string)
