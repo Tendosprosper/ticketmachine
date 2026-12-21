@@ -6,6 +6,13 @@
 <title>Tendo's Tech Admin</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0E5A4E">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
+<link rel="modulepreload" href="common.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -240,17 +247,18 @@ function start() {
     snap.docs.forEach((d) => { const v = d.data(); raw.push({ id: d.id, ...v });
       if (v.removed === true) ret.add(d.id);
       else { if (!v.ev) legacy.push(d.id); live.push({ code: d.id, name: String(v.name || "Unnamed"), issuedAt: issued(v.issuedAt), entered: v.entered === true, enteredAt: v.enteredAt || "", enteredBy: String(v.enteredBy || ""), by: String(v.by || ""), ev: String(v.ev || "main"), cat: String(v.cat || "") }); } });
-    S.all = live; S.raw = raw; S.retired = ret; applyView(); $("#app").hidden = false; msg(""); render(); backfill(legacy);
+    S.all = live; S.raw = raw; S.retired = ret; S.ready = true; applyView(); $("#app").hidden = false; msg(""); renderSoon(); backfill(legacy);
   }, (e) => {
     denied = true; $("#app").hidden = true;
     msg(e && e.code === "permission-denied" ? "This Google account is not the admin. Sign out and use the admin account, and check the email in firestore.rules." : "Could not load tickets. Check your connection.");
   }));
-  S.unsub.push(onSnapshot(doc(db, "settings", "event"), (s) => { S.cfg = cleanSettings(s.exists() ? s.data() : {}); applyView(); render(); }, () => {}));
+  S.unsub.push(onSnapshot(doc(db, "settings", "event"), (s) => { S.cfg = cleanSettings(s.exists() ? s.data() : {}); applyView(); $("#app").hidden = false; renderSoon(); }, () => {}));
   S.unsub.push(onSnapshot(collection(db, "links"), (snap) => { S.links = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.addedAt || "").localeCompare(String(b.addedAt || ""))); renderLinks(); }, () => {}));
-  S.unsub.push(onSnapshot(collection(db, "events"), (snap) => { S.events = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.archivedAt || "").localeCompare(String(a.archivedAt || ""))); render(); }, () => {}));
-  S.unsub.push(onSnapshot(collection(db, "staff"), (snap) => { S.staff = snap.docs.map((d) => ({ ...cleanProfile(d.data()), email: d.id })).sort((a, b) => a.email.localeCompare(b.email)); render(); }, () => {}));
+  S.unsub.push(onSnapshot(collection(db, "events"), (snap) => { S.events = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.archivedAt || "").localeCompare(String(a.archivedAt || ""))); renderSoon(); }, () => {}));
+  S.unsub.push(onSnapshot(collection(db, "staff"), (snap) => { S.staff = snap.docs.map((d) => ({ ...cleanProfile(d.data()), email: d.id })).sort((a, b) => a.email.localeCompare(b.email)); renderSoon(); }, () => {}));
 }
 
+let rt = 0; const renderSoon = () => { if (!rt) rt = setTimeout(() => { rt = 0; render(); }, 40); };
 const curEv = () => S.evSel || S.cfg.evId;
 function applyView() { const ev = curEv(); S.tickets = S.all.filter((t) => t.ev === ev); }
 /** Tickets made before events existed get the "main" event, once, in small batches. */
@@ -269,7 +277,7 @@ const filterBy = (l, q) => { q = q.trim().toLowerCase(); return q ? l.filter((t)
 const empty = (t) => h("div", { class: "empty", text: t });
 function render() {
   const T = S.tickets, inN = T.filter((t) => t.entered).length;
-  $("#count").textContent = T.length.toLocaleString(); $("#miniIn").textContent = inN; $("#miniOut").textContent = T.length - inN;
+  $("#count").textContent = S.ready ? T.length.toLocaleString() : "…"; $("#miniIn").textContent = inN; $("#miniOut").textContent = T.length - inN;
   $("#miniLeft").textContent = S.cfg.capacity ? Math.max(0, S.cfg.capacity - T.length) : "-";
   renderEvents(); renderCats();
   const on = S.cfg.staffOpen; const b = $("#btnToggle"); b.textContent = on ? "ON" : "OFF"; b.className = "big-toggle " + (on ? "on" : "off");
