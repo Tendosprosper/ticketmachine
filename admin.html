@@ -28,12 +28,13 @@
   </section>
 
   <main id="app" class="wrap" style="padding:0" hidden>
-    <nav class="tabs five" id="tabs" aria-label="Sections">
+    <nav class="tabs six" id="tabs" aria-label="Sections">
       <button type="button" data-t="home" aria-pressed="true">Overview</button>
       <button type="button" data-t="list" aria-pressed="false">Tickets</button>
       <button type="button" data-t="entry" aria-pressed="false">Entry</button>
       <button type="button" data-t="staff" aria-pressed="false">Staff</button>
       <button type="button" data-t="details" aria-pressed="false">Details</button>
+      <button type="button" data-t="links" aria-pressed="false">Links</button>
     </nav>
 
     <!-- Overview -->
@@ -130,6 +131,12 @@
         <div class="field"><label for="seDate">Event date</label><input type="date" id="seDate"></div>
         <div class="field"><label for="seLoc">Location</label><input type="text" id="seLoc" maxlength="120"></div>
         <div class="field"><label for="seQuote">Quote</label><input type="text" id="seQuote" maxlength="200"></div>
+        <div class="field"><label for="seBg">Ticket background image</label>
+          <img class="bgprev" id="seBgPrev" alt="Background preview" hidden>
+          <input type="file" id="seBg" accept="image/jpeg,image/png,image/webp">
+          <span class="hint">Optional. Empty uses the main background.</span>
+          <button class="btn small danger" type="button" id="seBgClear" hidden style="align-self:flex-start">Remove image</button></div>
+        <label class="hint" style="display:flex;gap:10px;align-items:center;font-size:1rem"><input type="checkbox" id="seAll" style="width:22px;height:22px"> Can see all tickets of the event, not only their own</label>
         <div class="field"><label for="seUntil">Access until (last day)</label><input type="date" id="seUntil"><span class="hint">Empty means no end date. After this day they can only view, and see the subscribe message.</span></div>
         <div class="field"><label for="seMax">Ticket limit</label><input type="text" id="seMax" inputmode="numeric" maxlength="6" placeholder="Empty means no limit"><span class="hint">Counts every ticket they make, including ones removed later.</span></div>
         <div class="field"><label for="seSup">WhatsApp and Airtel number shown when they are switched off</label><input type="tel" id="seSup" maxlength="24" inputmode="tel" placeholder="Empty uses the main number"></div>
@@ -148,7 +155,7 @@
 
     <!-- Details -->
     <section id="tDetails" class="wrap" style="padding:0" hidden>
-      <div class="page-h"><h1>Event details</h1><p>These appear on every ticket made after you save.</p></div>
+      <div class="page-h"><h1>Event details</h1><p>These appear on tickets made after you save. A staff member can have their own details and background under Staff, Edit details.</p></div>
       <section class="card"><form class="pad" id="fSettings" novalidate>
         <div class="field"><label for="sTitle">Event title</label><input type="text" id="sTitle" maxlength="80"></div>
         <div class="field"><label for="sDate">Event date</label><input type="date" id="sDate"></div>
@@ -179,6 +186,19 @@
       </div></section>
     </section>
 
+    <!-- Links -->
+    <section id="tLinks" class="wrap" style="padding:0" hidden>
+      <div class="page-h"><h1>Links</h1><p>All your links in one place. Copy them or open them from here.</p></div>
+      <section class="card"><ul class="list" id="linkList"></ul></section>
+      <section class="card"><form class="pad" id="fLink" novalidate>
+        <b style="font-family:var(--display)">Add a link</b>
+        <div class="field"><label for="lkName">Name</label><input type="text" id="lkName" maxlength="40" placeholder="e.g. Event poster"></div>
+        <div class="field"><label for="lkUrl">Address</label><input type="text" id="lkUrl" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="https://"></div>
+        <div class="err" id="lkErr" role="alert"></div>
+        <button class="btn primary" type="submit" style="align-self:flex-start">Save link</button>
+      </form></section>
+    </section>
+
     <!-- ticket preview -->
     <section class="card" id="pv" hidden><div class="pad">
       <h2 id="pvTitle">Ticket</h2><img class="preview" id="tImg" alt="Ticket">
@@ -192,11 +212,11 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
+import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, readImage, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 $("#logo").innerHTML = LOGO_SVG;
-const S = { tickets: [], retired: new Set(), cfg: { ...DEFAULTS }, tab: "home", filter: "all", q: { list: "", entry: "" }, confirm: "", pending: new Set(), unsub: [], by: "all", staff: [], confirmStaff: "", editStaff: "", all: [], raw: [], events: [], evSel: "", lim: { list: PAGE, entry: PAGE }, confirmNew: false };
+const S = { tickets: [], retired: new Set(), cfg: { ...DEFAULTS }, tab: "home", filter: "all", q: { list: "", entry: "" }, confirm: "", pending: new Set(), unsub: [], by: "all", staff: [], confirmStaff: "", editStaff: "", all: [], raw: [], links: [], pendingSeBg: "", events: [], evSel: "", lim: { list: PAGE, entry: PAGE }, confirmNew: false };
 const msg = (t, warm) => { const m = $("#msg"); m.hidden = !t; m.className = "notice" + (warm ? " warm" : ""); m.textContent = t || ""; };
 const issued = (v) => (v && v.toDate ? v.toDate() : v ? new Date(v) : new Date());
 
@@ -226,6 +246,7 @@ function start() {
     msg(e && e.code === "permission-denied" ? "This Google account is not the admin. Sign out and use the admin account, and check the email in firestore.rules." : "Could not load tickets. Check your connection.");
   }));
   S.unsub.push(onSnapshot(doc(db, "settings", "event"), (s) => { S.cfg = cleanSettings(s.exists() ? s.data() : {}); applyView(); render(); }, () => {}));
+  S.unsub.push(onSnapshot(collection(db, "links"), (snap) => { S.links = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.addedAt || "").localeCompare(String(b.addedAt || ""))); renderLinks(); }, () => {}));
   S.unsub.push(onSnapshot(collection(db, "events"), (snap) => { S.events = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.archivedAt || "").localeCompare(String(a.archivedAt || ""))); render(); }, () => {}));
   S.unsub.push(onSnapshot(collection(db, "staff"), (snap) => { S.staff = snap.docs.map((d) => ({ ...cleanProfile(d.data()), email: d.id })).sort((a, b) => a.email.localeCompare(b.email)); render(); }, () => {}));
 }
@@ -255,7 +276,7 @@ function render() {
   b.setAttribute("aria-label", on ? "Issuing is on for all staff. Tap to stop" : "Issuing is off for all staff. Tap to start");
   $("#swHint").textContent = on ? "Signed-in staff can make tickets. Tap to stop all of them." : "All staff are paused and see the subscribe message. Tap to start.";
   $("#shareUrl").value = new URL("./", location.href).href;
-  ["home", "list", "entry", "staff", "details"].forEach((t) => { $("#t" + t[0].toUpperCase() + t.slice(1)).hidden = S.tab !== t; });
+  ["home", "list", "entry", "staff", "details", "links"].forEach((t) => { $("#t" + t[0].toUpperCase() + t.slice(1)).hidden = S.tab !== t; });
   document.querySelectorAll("#tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.t === S.tab)));
   renderCreators(); renderRecent(); renderList(); renderEntry(); renderStaff();
 }
@@ -328,7 +349,7 @@ $("#btnToggle").addEventListener("click", async () => {
 });
 $("#btnCopy").addEventListener("click", async () => { const el = $("#shareUrl"); try { await navigator.clipboard.writeText(el.value); toast("Link copied"); } catch (e) { el.select(); toast("Press copy on your keyboard"); } });
 $("#seeAll").addEventListener("click", () => { S.tab = "list"; render(); });
-$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; if (S.tab === "details") fillDetails(); if (S.tab === "staff") fillSupport(); render(); window.scrollTo(0, 0); });
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; if (S.tab === "details") fillDetails(); if (S.tab === "staff") fillSupport(); if (S.tab === "links") renderLinks(); render(); window.scrollTo(0, 0); });
 $("#qList").addEventListener("input", (e) => { S.q.list = e.target.value; S.lim.list = PAGE; renderList(); });
 $("#qEntry").addEventListener("input", (e) => { S.q.entry = e.target.value; S.lim.entry = PAGE; renderEntry(); });
 $("#evSel").addEventListener("change", (e) => toEvent(e.target.value));
@@ -422,7 +443,7 @@ function openStaffEdit(email) {
   const set = (id, v) => { $("#" + id).value = v || ""; };
   $("#seWho").textContent = p.email;
   set("seName", p.name); set("sePhone", p.phone); set("seTitle", p.title); set("seDate", p.date); set("seLoc", p.location); set("seQuote", p.quote);
-  set("seUntil", p.until); set("seMax", p.max || ""); set("seSup", p.supportNumber); set("seFee", p.fee); $("#seErr").textContent = "";
+  set("seUntil", p.until); $("#seAll").checked = p.seeAll; S.pendingSeBg = p.bg; $("#seBg").value = ""; seBgUI(); set("seMax", p.max || ""); set("seSup", p.supportNumber); set("seFee", p.fee); $("#seErr").textContent = "";
   $("#staffEdit").hidden = false; $("#staffEdit").scrollIntoView({ behavior: "smooth" });
 }
 $("#seCancel").addEventListener("click", () => { S.editStaff = ""; $("#staffEdit").hidden = true; });
@@ -433,7 +454,7 @@ $("#fStaffEdit").addEventListener("submit", async (e) => {
   if (!okTel(phone) || !okTel(sup)) { $("#seErr").textContent = "Enter phone numbers like +256 7XX XXX XXX, or leave them empty."; return; }
   if (mx && !/^[0-9]{1,6}$/.test(mx)) { $("#seErr").textContent = "The limit must be a whole number, or empty for no limit."; return; }
   try {
-    await setDoc(doc(db, "staff", S.editStaff), { name: v("seName"), phone, title: v("seTitle"), date: v("seDate"), location: v("seLoc"), quote: v("seQuote"), max: mx ? Number(mx) : 0, supportNumber: sup, fee: v("seFee"), until, untilTs: until ? new Date(until + "T23:59:59+03:00") : null }, { merge: true });
+    await setDoc(doc(db, "staff", S.editStaff), { name: v("seName"), phone, title: v("seTitle"), date: v("seDate"), location: v("seLoc"), quote: v("seQuote"), max: mx ? Number(mx) : 0, supportNumber: sup, fee: v("seFee"), until, seeAll: $("#seAll").checked, bg: S.pendingSeBg || "", untilTs: until ? new Date(until + "T23:59:59+03:00") : null }, { merge: true });
     toast("Details saved"); S.editStaff = ""; $("#staffEdit").hidden = true;
   } catch (err) { $("#seErr").textContent = "Could not save. Check your connection."; }
 });
@@ -533,6 +554,38 @@ async function startNewEvent() {
     S.evSel = ""; S.confirmNew = false; $("#nvName").value = ""; $("#nvErr").textContent = ""; nvButtons(); toast("New event started. Add its date and location above."); fillDetails(); S.tab = "details"; render();
   } catch (e) { $("#nvErr").textContent = "Could not start the new event. Check your connection."; S.confirmNew = false; nvButtons(); }
 }
+
+/* ---------- staff background ---------- */
+function seBgUI() { $("#seBgPrev").hidden = !S.pendingSeBg; if (S.pendingSeBg) $("#seBgPrev").src = S.pendingSeBg; $("#seBgClear").hidden = !S.pendingSeBg; }
+$("#seBgClear").addEventListener("click", () => { S.pendingSeBg = ""; $("#seBg").value = ""; seBgUI(); });
+$("#seBg").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { S.pendingSeBg = await readImage(f, 800, 250000); $("#seErr").textContent = ""; seBgUI(); }
+  catch (err) { $("#seErr").textContent = err.message === "big" ? "That image is too detailed. Try a smaller or simpler picture." : "That file could not be read as an image."; }
+});
+
+/* ---------- links ---------- */
+function linkRow(label, url, onRemove) {
+  const copy = h("button", { class: "btn small", type: "button", text: "Copy", "aria-label": "Copy " + label, onclick: async () => { try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (e) { toast("Press and hold the address to copy it"); } } });
+  const open = h("a", { class: "btn small", href: url, target: "_blank", rel: "noopener", text: "Open" });
+  return h("li", { class: "row", style: "flex-wrap:wrap" }, h("div", { class: "who", style: "flex:1 1 100%" }, h("strong", { text: label, style: "white-space:normal" }), h("small", { text: url, style: "white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;user-select:all" })),
+    h("div", { class: "btns" }, copy, open, onRemove ? h("button", { class: "btn small danger", type: "button", text: "Remove", "aria-label": "Remove " + label, onclick: onRemove }) : null));
+}
+function renderLinks() {
+  const ul = $("#linkList"); ul.replaceChildren();
+  ul.append(linkRow("Admin page (only you)", new URL("admin.html", location.href).href));
+  ul.append(linkRow("Staff page and main link", new URL("staff.html", location.href).href));
+  S.links.forEach((l) => ul.append(linkRow(String(l.label || "Link"), String(l.url || ""), async () => { try { await deleteDoc(doc(db, "links", l.id)); toast("Link removed"); } catch (e) { toast("Could not remove. Check your connection."); } })));
+}
+$("#fLink").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const label = $("#lkName").value.trim(); let url = $("#lkUrl").value.trim();
+  if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+  if (!label) { $("#lkErr").textContent = "Give the link a name."; return; }
+  try { new URL(url); } catch (err) { $("#lkErr").textContent = "Enter a valid address, for example https://example.com"; return; }
+  try { await setDoc(doc(db, "links", "l" + Date.now().toString(36)), { label, url, addedAt: new Date().toISOString() }); $("#lkName").value = ""; $("#lkUrl").value = ""; $("#lkErr").textContent = ""; toast("Link saved"); }
+  catch (err) { $("#lkErr").textContent = "Could not save. Check your connection."; }
+});
 </script>
 </body>
 </html>
