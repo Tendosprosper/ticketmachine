@@ -1,3 +1,4 @@
+[README.md](https://github.com/user-attachments/files/36635367/README.md)
 # Tendo's Tech Tickets (GitHub Pages + Firebase)
 
 Three pages:
@@ -57,3 +58,6 @@ Staff sign in with their own Google account at `staff.html`. They can create tic
 - Every ticket made by staff records who made it. The **Overview** tab shows a "Made by" count for each creator, and the **Tickets** tab can be filtered by creator.
 - Turning **Staff access** OFF shows staff a message with your WhatsApp number and the amount to subscribe. You can change the number and amount on the Staff tab.
 - Whenever `firestore.rules` changes, paste it into Firebase again (Firestore Database > Rules) and click Publish.
+
+## Staff only
+Tickets can only be made by staff signed in with a Google account you added on the Staff tab. The main link opens the staff sign-in page. Each staff member can be switched off on their own (they can then only view), and can have their own name, phone, ticket wording, ticket limit and subscribe message.
