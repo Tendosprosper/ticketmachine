@@ -164,6 +164,27 @@ export function waShareUrl(t, cfg) {
   return "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
 }
 export const PAGE = 100;
+
+/* ---------- install as an app ---------- */
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+let deferred = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; });
+/** Shows a slim "Install this app" bar under the header. Hidden once installed or dismissed. */
+export function setupInstall() {
+  let gone = false; try { gone = localStorage.getItem("tt.install") === "no"; } catch (e) {}
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (gone || standalone) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), top = document.querySelector(".top"); if (!top) return;
+  const bar = h("div", { class: "notice", style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" });
+  const txt = h("span", { style: "flex:1 1 180px", text: "Install this as an app on your phone or computer." });
+  const go = h("button", { class: "btn small primary", type: "button", text: "Install", onclick: async () => {
+    if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; bar.remove(); return; }
+    txt.textContent = ios ? "On iPhone: tap the Share button in Safari, then Add to Home Screen." : "Open the browser menu (three dots), then choose Install app or Add to Home screen.";
+    go.hidden = true; } });
+  const x = h("button", { class: "btn small", type: "button", text: "Not now", "aria-label": "Hide install message", onclick: () => { try { localStorage.setItem("tt.install", "no"); } catch (e) {} bar.remove(); } });
+  bar.append(txt, go, x); top.after(bar);
+  addEventListener("appinstalled", () => bar.remove());
+}
 /** Opens the phone's share sheet with the ticket as an image file (pick WhatsApp there). Returns true if it was shared or the person closed the sheet. */
 export async function shareTicketImage(canvas, t, cfg) {
   try {
