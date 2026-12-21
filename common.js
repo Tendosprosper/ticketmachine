@@ -58,12 +58,12 @@ export function cleanProfile(d) {
   d = d || {};
   const num = (v) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; };
   return { email: str(d.email, 120), active: d.active !== false, name: str(d.name, 60), phone: str(d.phone, 24), title: str(d.title, 80), date: str(d.date, 10), location: str(d.location, 120), quote: str(d.quote, 200), max: num(d.max), made: num(d.made), supportNumber: str(d.supportNumber, 24), fee: str(d.fee, 30),
-    until: str(d.until, 10), untilMs: d.untilTs && d.untilTs.toDate ? d.untilTs.toDate().getTime() : 0 };
+    until: str(d.until, 10), bg: String(d.bg || "").slice(0, 400000), seeAll: d.seeAll === true, untilMs: d.untilTs && d.untilTs.toDate ? d.untilTs.toDate().getTime() : 0 };
 }
 /** true when the admin switch is on and the access-until date has not passed */
 export const isOn = (p) => !!p && p.active && !(p.untilMs && Date.now() >= p.untilMs);
 export const expired = (p) => !!p && p.active && !!p.untilMs && Date.now() >= p.untilMs;
-export const effCfg = (cfg, p) => p ? { ...cfg, title: p.title || cfg.title, date: p.date || cfg.date, location: p.location || cfg.location, quote: p.quote || cfg.quote, contact: p.phone || cfg.contact } : cfg;
+export const effCfg = (cfg, p) => p ? { ...cfg, title: p.title || cfg.title, date: p.date || cfg.date, location: p.location || cfg.location, quote: p.quote || cfg.quote, contact: p.phone || cfg.contact, bg: p.bg || cfg.bg } : cfg;
 export const supportFor = (cfg, p) => ({ number: (p && p.supportNumber) || cfg.supportNumber, fee: (p && p.fee) || cfg.staffFee });
 
 export const plain = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -158,6 +158,19 @@ export function waShareUrl(t, cfg) {
   return "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
 }
 export const PAGE = 100;
+/** Reads an image file and returns a JPEG data URL under `limit` characters, or throws. */
+export function readImage(file, cw, limit) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error("read"));
+    fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error("read")); im.onload = () => {
+      const ch = Math.round(cw * 720 / 1600), cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+      const sc = Math.max(cw / im.width, ch / im.height); cv.getContext("2d").drawImage(im, (cw - im.width * sc) / 2, (ch - im.height * sc) / 2, im.width * sc, im.height * sc);
+      let out = ""; for (const q of [.8, .65, .5, .4, .3]) { out = cv.toDataURL("image/jpeg", q); if (out.length < limit) break; }
+      out.length < limit ? res(out) : rej(new Error("big")); }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
 
 export const LOGO_SVG = '<svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Tendo\'s Tech logo"><path d="' + LOGO_BOX + '" fill="#F5B21B"/><path d="' + LOGO_T + '" fill="#0A3A33"/></svg>';
 export function setupNotice() {
