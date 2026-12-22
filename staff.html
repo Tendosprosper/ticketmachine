@@ -3,31 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tixora Staff</title>
+<title>Tendo's Tech Staff</title>
 <meta name="robots" content="noindex">
-<link rel="manifest" href="manifest-staff.webmanifest">
-<link rel="icon" type="icon-maskable-512.png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tixora">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0E3B43">
-<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
-<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js">
-<link rel="modulepreload" href="common.js">
+<meta name="theme-color" content="#0E5A4E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <span id="icon-maskable-512.png"></span>
-    <div class="brand"><b>Tixora · Staff</b><span id="who">Not signed in</span></div>
+    <span id="logo"></span>
+    <div class="brand"><b>Tendo's Tech · Staff</b><span id="who">Not signed in</span></div>
     <button class="btn small" id="btnOut" type="button" hidden>Sign out</button>
   </header>
 
@@ -134,20 +120,20 @@
     <!-- ticket preview -->
     <section class="card" id="pv" hidden><div class="pad">
       <h2 id="pvTitle">Ticket</h2><img class="preview" id="tImg" alt="Ticket">
-      <div class="btns"><button class="btn primary" id="tDl" type="button">Download</button><button class="btn" id="tShare" type="button">Share image</button><a class="btn" id="tWa" href="#" target="_blank" rel="noopener">WhatsApp message</a><button class="btn" id="tClose" type="button">Close</button></div>
-      <span class="hint">Share image opens the share menu with the ticket picture. Choose WhatsApp, then the person. WhatsApp message sends only the text.</span>
+      <div class="btns"><button class="btn primary" id="tDl" type="button">Download</button><a class="btn" id="tWa" href="#" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn" id="tClose" type="button">Close</button></div>
+      <span class="hint">WhatsApp opens a ready message with the number. Attach the downloaded image yourself.</span>
     </div></section>
   </main>
 
-  <div class="foot"><span class="tm" id="tendoMark" aria-hidden="true"></span> Built by Tendo's Tech · © Tendoprosper Tech</div>
+  <div class="foot">© Tendoprosper Tech</div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, writeBatch, query, where, serverTimestamp, DEFAULTS, cleanSettings, cleanProfile, effCfg, supportFor, isOn, expired, waShareUrl, shareTicketImage, setupInstall, PAGE, $, h, fmtDate, fmtTime, initials, plain, newCode, renderTicket, downloadTicket, LOGO_SVG, TENDO_SVG, setupNotice, toast } from "./common.js";
+import { configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, writeBatch, query, where, serverTimestamp, DEFAULTS, cleanSettings, cleanProfile, effCfg, supportFor, isOn, expired, waShareUrl, PAGE, $, h, fmtDate, fmtTime, initials, plain, newCode, renderTicket, downloadTicket, LOGO_SVG, setupNotice, toast } from "./common.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-$("#logo").innerHTML = LOGO_SVG; setupInstall();
+$("#logo").innerHTML = LOGO_SVG;
 const S = { user: null, prof: null, profReady: false, unsubP: null, cfg: { ...DEFAULTS }, cfgReady: false, tickets: [], retired: new Set(), loaded: false, denied: false, unsubT: null, subEv: "", lim: { list: PAGE, entry: PAGE },
   tab: "home", filter: "all", q: { list: "", entry: "" }, confirm: "", pending: new Set() };
 const msg = (t) => { const m = $("#msg"); m.hidden = !t; m.className = "notice"; m.textContent = t || ""; };
@@ -346,11 +332,8 @@ async function showTicket(t, fresh) {
   catch (e) { toast("The ticket image could not be drawn."); }
 }
 $("#tDl").addEventListener("click", () => cur && downloadTicket(cur.canvas, cur.t));
-$("#tShare").addEventListener("click", async () => { if (!cur) return; const ok = await shareTicketImage(cur.canvas, cur.t, effCfg(S.cfg, S.prof)); if (!ok) { downloadTicket(cur.canvas, cur.t); toast("Sharing is not available here. The image was downloaded, so attach it in WhatsApp."); } });
 $("#tClose").addEventListener("click", () => { $("#pv").hidden = true; });
 setInterval(() => { if (S.prof && S.prof.untilMs) update(); }, 60000);
-
-try { $("#tendoMark").innerHTML = TENDO_SVG("currentColor"); } catch (e) {}
 </script>
 </body>
 </html>
