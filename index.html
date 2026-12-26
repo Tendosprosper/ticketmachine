@@ -161,6 +161,7 @@
           <div><label class="l" for="rMail">Google account email</label><input class="in" id="rMail" type="email" inputmode="email" autocapitalize="none" maxlength="120" autocomplete="email" placeholder="you@gmail.com"><p class="fine" style="margin-top:6px">This is the account you will sign in with.</p></div>
           <div><label class="l" for="rNote">Anything we should know? (optional)</label><textarea class="in" id="rNote" maxlength="200" placeholder="e.g. a wedding in March with 300 guests"></textarea></div>
           <div class="err" id="rErr" role="alert"></div>
+          <a class="btn orange" id="rFb" href="#" target="_blank" rel="noopener" hidden>Send it on WhatsApp instead</a>
           <button class="btn primary big" id="rGo" type="submit">Send request</button>
         </form>
         <div class="card ok-card" id="rOk" hidden>
@@ -303,14 +304,15 @@ $("#reqForm").addEventListener("submit", async (e) => {
   if (!$("#rWa").checked) return void (err.textContent = "Tick the box to confirm this number is on WhatsApp.");
   if (!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(email) || email.length > 120) return void (err.textContent = "Enter the Google email you will sign in with.");
   if (!configured) return void (err.textContent = "The site is not connected to its database yet.");
-  const go = $("#rGo"); go.disabled = true; go.textContent = "Sending…";
+  const go = $("#rGo"), fb = $("#rFb"); go.disabled = true; go.textContent = "Sending…"; fb.hidden = true;
   try {
-    await setDoc(doc(db, "requests", email), { name, phone, email, ...(note ? { note } : {}), createdAt: serverTimestamp() });
+    await Promise.race([setDoc(doc(db, "requests", email), { name, phone, email, ...(note ? { note } : {}), createdAt: serverTimestamp() }), new Promise((_, no) => setTimeout(() => no({ code: "timeout" }), 12000))]);
     $("#reqForm").hidden = true; $("#rOk").hidden = false; $("#rOkName").textContent = name; $("#rOkPhone").textContent = phone;
     $("#rOkWa").href = "https://wa.me/" + cfg.supportNumber.replace(/\D/g, "") + "?text=" + encodeURIComponent("Hello, I just requested a Tixora account. My name is " + name + ".");
     $("#rOk").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (ex) {
-    err.textContent = ex && ex.code === "permission-denied" ? "We already have a request from this email. We will message you on WhatsApp." : "Could not send. Check your connection and try again.";
+    err.textContent = ex && ex.code === "permission-denied" ? "We already have a request from this email, or the site refused it. You can also send it on WhatsApp." : ex && ex.code === "timeout" ? "This is taking too long. Your phone or network may be blocking the connection. Send your details on WhatsApp instead." : "Could not send. Check your connection and try again, or send it on WhatsApp.";
+    fb.href = "https://wa.me/" + String(cfg.supportNumber || "").replace(/\D/g, "") + "?text=" + encodeURIComponent("Hello, I would like a Tixora account.\nName: " + name + "\nWhatsApp: " + phone + "\nGoogle email: " + email + (note ? "\nNote: " + note : "")); fb.hidden = false;
   }
   go.disabled = false; go.textContent = "Send request";
 });
