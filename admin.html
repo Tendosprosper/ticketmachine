@@ -250,7 +250,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { designPicker, layoutEditor, catTag, BUILD, DESIGNS, parseLayout, getDoc, getDocs, configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, shareTicketImage, setupInstall, readImage, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, TENDO_SVG, setupNotice, toast } from "./common.js";
+import { designPicker, layoutEditor, catTag, welcome, BUILD, DESIGNS, parseLayout, getDoc, getDocs, configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, DEFAULTS, cleanSettings, cleanProfile, effCfg, isOn, expired, csvCell, downloadText, waShareUrl, PAGE, writeBatch, shareTicketImage, setupInstall, readImage, $, h, fmtDate, fmtTime, initials, plain, renderTicket, downloadTicket, LOGO_SVG, TENDO_SVG, setupNotice, toast } from "./common.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 $("#logo").innerHTML = LOGO_SVG; setupInstall();
@@ -279,6 +279,7 @@ function start() {
       if (v.removed === true) ret.add(d.id);
       else { if (!v.ev) legacy.push(d.id); live.push({ code: d.id, name: String(v.name || "Unnamed"), issuedAt: issued(v.issuedAt), entered: v.entered === true, enteredAt: v.enteredAt || "", enteredBy: String(v.enteredBy || ""), by: String(v.by || ""), ev: String(v.ev || "main"), cat: String(v.cat || "") }); } });
     S.all = live; S.raw = raw; S.retired = ret; S.ready = true; applyView(); $("#app").hidden = false; msg(""); renderSoon(); backfill(legacy);
+    if (!S.welcomed) { S.welcomed = true; welcome({ name: "Mr TENDO", back: true, admin: true, key: "admin" }); }
   }, (e) => {
     denied = true; $("#app").hidden = true;
     msg(e && e.code === "permission-denied" ? "This Google account is not the admin. Sign out and use the admin account, and check the email in firestore.rules." : "Could not load tickets. Check your connection.");
