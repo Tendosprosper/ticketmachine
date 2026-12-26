@@ -94,6 +94,11 @@ service cloud.firestore {
         && request.auth.token.email.lower() == email
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['made'])
         && request.resource.data.made == resource.data.get('made', 0) + 1;
+      // Remember that this staff member has signed in before, so the app can say "Welcome back".
+      allow update: if isStaff()
+        && request.auth.token.email.lower() == email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen'])
+        && request.resource.data.seen is string && request.resource.data.seen.size() <= 30;
       // A staff member may edit only their own event wording and picture. Design, colours, limits and switches stay with the admin.
       allow update: if isActiveStaff()
         && request.auth.token.email.lower() == email
