@@ -42,6 +42,16 @@
     </div>
   </section>
 
+  <section class="card" id="choose" hidden>
+    <div class="pad">
+      <h2>Welcome back, Mr TENDO</h2>
+      <p class="hint" style="margin:0;font-size:1rem">Which page do you want?</p>
+      <div class="btns"><a class="btn primary" href="admin.html">Admin page</a>
+      <button class="btn" id="chStaff" type="button">Staff page</button></div>
+      <p class="hint" id="chNote" style="margin:0" hidden>To use the staff page too, add your own email on the admin Staff tab first.</p>
+    </div>
+  </section>
+
   <section class="card" id="denied" hidden>
     <div class="pad">
       <h2>This account is not staff yet</h2>
@@ -167,7 +177,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script type="module">
-import { readImage, catTag, configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, writeBatch, query, where, serverTimestamp, DEFAULTS, cleanSettings, cleanProfile, effCfg, supportFor, isOn, expired, waShareUrl, shareTicketImage, setupInstall, PAGE, $, h, fmtDate, fmtTime, initials, plain, newCode, renderTicket, downloadTicket, LOGO_SVG, TENDO_SVG, setupNotice, toast } from "./common.js";
+import { readImage, catTag, welcome, niceName, getDoc, configured, app, db, doc, collection, onSnapshot, setDoc, updateDoc, writeBatch, query, where, serverTimestamp, DEFAULTS, cleanSettings, cleanProfile, effCfg, supportFor, isOn, expired, waShareUrl, shareTicketImage, setupInstall, PAGE, $, h, fmtDate, fmtTime, initials, plain, newCode, renderTicket, downloadTicket, LOGO_SVG, TENDO_SVG, setupNotice, toast } from "./common.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 $("#logo").innerHTML = LOGO_SVG; setupInstall();
@@ -187,7 +197,9 @@ else {
   $("#btnIn").addEventListener("click", async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { msg("Sign in did not finish. Please try again."); } });
   $("#btnOut").addEventListener("click", () => signOut(auth));
   onAuthStateChanged(auth, (u) => {
-    S.user = u; S.denied = false; msg("");
+    S.user = u; S.denied = false; msg(""); S.isAdmin = undefined; S.greeted = "";
+    try { S.picked = sessionStorage.getItem("tx_pick") === "1"; } catch (e) { S.picked = false; }
+    if (u && u.email) checkAdmin().then((v) => { if (S.user === u) { S.isAdmin = v; update(); } }); else S.isAdmin = false;
     if (S.unsubP) { S.unsubP(); S.unsubP = null; } S.prof = null; S.profReady = false;
     if (u && u.email) {
       S.unsubP = onSnapshot(doc(db, "staff", me()), (s) => { S.prof = s.exists() ? cleanProfile(s.data()) : null; S.profReady = true; update(); },
@@ -199,6 +211,20 @@ else {
     () => msg("Could not reach the ticket service. Try again in a moment."));
 }
 
+/** Only the admin account may read the links collection, so a permission error means "not admin". */
+async function checkAdmin() { try { await getDoc(doc(db, "links", "_probe")); return true; } catch (e) { return false; } }
+$("#chStaff").addEventListener("click", () => { S.picked = true; try { sessionStorage.setItem("tx_pick", "1"); } catch (e) {} update(); });
+function greet() {
+  const u = S.user; if (!u || S.greeted === u.uid) return;
+  if (S.isAdmin === true) { S.greeted = u.uid; welcome({ name: "Mr TENDO", back: true, admin: true, key: "admin" }); return; }
+  if (S.isAdmin === false && S.prof && S.profReady) {
+    S.greeted = u.uid; const k = "tx_seen_" + me();
+    let back = !!S.prof.seen; try { if (localStorage.getItem(k)) back = true; localStorage.setItem(k, "1"); } catch (e) {}
+    welcome({ name: niceName(S.prof.name, u.displayName, u.email), back, key: "staff-" + me() });
+    if (!S.prof.seen) updateDoc(doc(db, "staff", me()), { seen: new Date().toISOString() }).catch(() => {});
+  }
+}
+
 /* ---------- what to show ---------- */
 const viewOnly = () => !!S.prof && !isOn(S.prof);
 function fillLock() {
@@ -207,11 +233,13 @@ function fillLock() {
   $("#ofNum").textContent = n; $("#ofFee").textContent = sp.fee; $("#ofWa").href = wa;
 }
 function update() {
-  const u = S.user, ready = !!u && S.cfgReady && S.profReady, locked = ready && !!S.prof && !S.cfg.staffOpen;
+  const u = S.user, ready = !!u && S.cfgReady && S.profReady && S.isAdmin !== undefined;
+  const choose = ready && S.isAdmin === true && (!S.picked || !S.prof), locked = ready && !choose && !!S.prof && !S.cfg.staffOpen;
+  $("#choose").hidden = !choose; $("#chNote").hidden = !(choose && !S.prof);
   $("#signin").hidden = !!u || !configured;
   $("#btnOut").hidden = !u; $("#who").textContent = u ? ((S.prof && S.prof.name) || u.email) : "Not signed in";
   $("#lock").hidden = !locked; fillLock();
-  const want = ready && !!S.prof && S.cfg.staffOpen && !S.denied;
+  const want = ready && !choose && !!S.prof && S.cfg.staffOpen && !S.denied;
   $("#offCard").hidden = !(want && S.loaded && viewOnly());
   const ex = expired(S.prof); $("#offTitle").textContent = ex ? "Your subscription has ended" : "Your access is paused"; $("#offText").textContent = (ex ? "Your access ended on " + S.prof.until + ". " : "") + "You can still see tickets, but you cannot create, tick or remove them until you subscribe.";
   buildTypes();
@@ -220,7 +248,7 @@ function update() {
   if (want && S.unsubT && S.subEv !== S.cfg.evId + "|" + (S.prof && S.prof.seeAll)) { S.unsubT(); S.unsubT = null; S.loaded = false; S.tickets = []; S.retired = new Set(); }
   if (want && !S.unsubT) subscribe();
   if (!want && S.unsubT) { S.unsubT(); S.unsubT = null; S.loaded = false; S.tickets = []; S.retired = new Set(); }
-  $("#denied").hidden = !(ready && (!S.prof || (S.cfg.staffOpen && S.denied)));
+  $("#denied").hidden = !(ready && !choose && (!S.prof || (S.cfg.staffOpen && S.denied)));
   if (!$("#denied").hidden) {
     const sp = supportFor(S.cfg, null);
     $("#deniedText").textContent = (u.email || "This account") + " is not staff yet. We have sent your request to the admin. You will be able to use Tixora as soon as the admin accepts you.";
@@ -229,6 +257,7 @@ function update() {
     sendRequest(u);
   }
   $("#app").hidden = !(want && S.loaded);
+  greet();
   const sub = $("#cSub"); if (S.prof) sub.textContent = (S.prof.max ? "You have made " + S.prof.made + " of " + S.prof.max + " tickets allowed. " : "The ticket is saved under your name. ") + (S.cfg.capacity ? Math.max(0, S.cfg.capacity - S.tickets.length) + " seats left." : "");
   render();
 }
