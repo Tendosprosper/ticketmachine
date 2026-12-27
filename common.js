@@ -13,7 +13,10 @@ function openDb() {
   if (!app) return null;
   // Only the admin and staff pages keep a copy on the device. The public landing page does not, so a phone that blocks local storage cannot stall it.
   // Long polling is chosen automatically when the phone or network blocks the normal connection.
-  const keep = /(admin|staff)(\.html)?\/?$/.test(location.pathname), auto = { experimentalAutoDetectLongPolling: true };
+  const keep = /(admin|staff)(\.html)?\/?$/.test(location.pathname);
+  let slow = false; try { slow = localStorage.getItem("tx_slow") === "1"; } catch (e) {}
+  // The admin can choose the slower, steadier connection from the health check when the normal one keeps stalling.
+  const auto = slow ? { experimentalForceLongPolling: true } : { experimentalAutoDetectLongPolling: true };
   try { return initializeFirestore(app, keep ? { ...auto, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) } : auto); }
   catch (e) { return getFirestore(app); }
 }
@@ -82,7 +85,7 @@ export const plain = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, 
 /* ---------- ticket image ---------- */
 const W = 1600, H = 720, STUB = 440;
 /** Changes with every release. The admin Health check compares it with the file on the server to spot a stale cached copy. */
-export const BUILD = "2026-12-26-b";
+export const BUILD = "2026-12-27-a";
 /** The contact email is a setting (settings/event.email) that the admin types in once. It is printed small at the bottom of every ticket. */
 const BASE = new URL(".", import.meta.url).href;
 /** The Tixora logo is stored inside this file, so it shows even if the brand folder is missing. */
@@ -510,11 +513,14 @@ export function downloadText(filename, text, type) {
   const b = new Blob([type === "text/csv" ? "\ufeff" + text : text], { type: (type || "text/plain") + ";charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-export function waShareUrl(t, cfg) {
+/** Turns a typed phone number into digits for wa.me. A leading 0 is read as Uganda (+256). */
+export function waDigits(n) { let d = String(n || "").replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "256" + d.slice(1); return d; }
+export const money = (n) => "UGX " + (Math.round(Number(n) || 0)).toLocaleString("en-US");
+export function waShareUrl(t, cfg, phone) {
   const lines = ["Hello " + t.name + ", your ticket for " + (cfg.title || "the event") + " is ready.", "Your personal number: " + t.code];
   if (cfg.date) lines.push("Date: " + fmtDay(cfg.date)); if (cfg.location) lines.push("Location: " + cfg.location);
   lines.push("Show this number at the gate.");
-  return "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
+  return "https://wa.me/" + (phone ? waDigits(phone) : "") + "?text=" + encodeURIComponent(lines.join("\n"));
 }
 export const PAGE = 100;
 
